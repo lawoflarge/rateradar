@@ -1,6 +1,11 @@
 {
-  "generated_at": "2026-12-08T07:31:52.355493+00:00",
+  "generated_at": "2026-12-09T03:16:44.239493+00:00",
   "briefs": [
+    {
+      "date": "2026-12-09",
+      "headline_meeting_id": "ECB-2026-07-23",
+      "headline_delta_pp": 7.105427357601002e-13
+    },
     {
       "date": "2026-12-08",
       "headline_meeting_id": "ECB-2026-07-23",

@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-09",
+  "generated_at": "2026-12-09T03:16:44.239493+00:00",
+  "headline": {
+    "meeting_id": "ECB-2026-07-23",
+    "bank_code": "ECB",
+    "meeting_date": "2026-07-23",
+    "outcome_label": "-25bp",
+    "outcome_delta_bps": -25,
+    "prior_probability": 0.0,
+    "current_probability": 7.105427357601002e-15,
+    "delta_pp": 7.105427357601002e-13
+  },
+  "top_shifts": [
+    {
+      "meeting_id": "ECB-2026-07-23",
+      "bank_code": "ECB",
+      "meeting_date": "2026-07-23",
+      "outcome_label": "-25bp",
+      "outcome_delta_bps": -25,
+      "prior_probability": 0.0,
+      "current_probability": 7.105427357601002e-15,
+      "delta_pp": 7.105427357601002e-13
+    },
+    {
+      "meeting_id": "ECB-2026-07-23",
+      "bank_code": "ECB",
+      "meeting_date": "2026-07-23",
+      "outcome_label": "Hold",
+      "outcome_delta_bps": 0,
+      "prior_probability": 1.0,
+      "current_probability": 0.9999999999999929,
+      "delta_pp": -7.105427357601002e-13
+    },
+    {
+      "meeting_id": "ECB-2026-09-10",
+      "bank_code": "ECB",
+      "meeting_date": "2026-09-10",
+      "outcome_label": "Hold",
+      "outcome_delta_bps": 0,
+      "prior_probability": 0.9999999999999982,
+      "current_probability": 0.9999999999999911,
+      "delta_pp": -7.105427357601002e-13
+    }
+  ],
+  "calendar_context": []
+}
