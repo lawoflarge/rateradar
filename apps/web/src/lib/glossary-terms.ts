@@ -29,7 +29,7 @@ export const TERMS: GlossaryTerm[] = [
   {
     slug: "deposit-facility-rate",
     term: "Deposit Facility Rate (DFR)",
-    def: "The interest rate the ECB pays on overnight deposits from banks. Since 2023, the operational 'policy rate' for markets, which is what our ECB probabilities track.",
+    def: "The interest rate banks receive on overnight deposits with the ECB. The ECB publishes a decision date and an effective date, which can differ.",
   },
   {
     slug: "estr",

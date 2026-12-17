@@ -78,7 +78,7 @@ const ROWS: Row[] = [
     aspect: "ECB alongside the Fed",
     fedwatch: "Fed focused. The ECB equivalent is a separate tool.",
     rateradar:
-      "Both calendars in one app, though ECB coverage is spot anchored rather than forward implied.",
+      "Both calendars in one app. ECB coverage includes published rates and decision dates. Only the Fed has market-implied estimates.",
     edge: "rateradar",
   },
   {

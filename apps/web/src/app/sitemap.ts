@@ -1,6 +1,7 @@
 import { screenshots } from "@/components/AppScreenshot";
 import type { MetadataRoute } from "next";
-import { getEcbProbabilities, getFedProbabilities } from "@/lib/data";
+import { getFedProbabilities } from "@/lib/data";
+import { ECB_DECISION_ID, POLICY_REFERENCES } from "@/lib/policy-rates";
 import { TERMS } from "@/lib/glossary-terms";
 
 const BASE_URL = "https://rateradar-web.vercel.app";
@@ -9,6 +10,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
   const staticPages: MetadataRoute.Sitemap = [
+    {
+      url: `${BASE_URL}/meeting/${ECB_DECISION_ID}`,
+      lastModified: POLICY_REFERENCES.ECB.decisionISO,
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
     { url: `${BASE_URL}/`, lastModified: now, changeFrequency: "hourly", priority: 1 },
     { url: `${BASE_URL}/fed`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE_URL}/ecb`, lastModified: now, changeFrequency: "daily", priority: 0.9 },
@@ -60,11 +67,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let meetings: MetadataRoute.Sitemap = [];
   try {
-    const [fed, ecb] = await Promise.all([
-      getFedProbabilities(),
-      getEcbProbabilities(),
-    ]);
-    meetings = [...fed, ...ecb].map((m) => ({
+    const fed = await getFedProbabilities();
+    meetings = fed.map((m) => ({
       url: `${BASE_URL}/meeting/${m.meeting.id}`,
       lastModified: new Date(m.snapshot_at),
       changeFrequency: "daily" as const,

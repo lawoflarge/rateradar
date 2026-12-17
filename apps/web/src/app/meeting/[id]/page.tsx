@@ -12,7 +12,7 @@ import { SectionLabel } from "@/components/SectionLabel";
 import { ShareButtons } from "@/components/ShareButtons";
 import { AD_SLOTS } from "@/lib/ad-slots";
 import { getMeetingById, getMeetingContext, getMeetingHistory } from "@/lib/data";
-import { POLICY_REFERENCES } from "@/lib/policy-rates";
+import { ECB_DECISION_ID, POLICY_REFERENCES, ecbMeetingCopy } from "@/lib/policy-rates";
 import { MOCK_FED_PROBABILITIES } from "@/lib/mock-data";
 
 interface PageProps {
@@ -36,25 +36,37 @@ function formatShortDate(iso: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
+async function getPageMeeting(id: string) {
+  // The archive must survive the next snapshot, which only contains upcoming dates.
+  if (id === ECB_DECISION_ID) {
+    const iso = POLICY_REFERENCES.ECB.decisionISO;
+    return { bank: "ECB" as const, iso, ecb: ecbMeetingCopy(iso, formatShortDate(iso)) };
+  }
+  const data = await getMeetingById(id);
+  if (!data || MOCK_FED_PROBABILITIES.includes(data)) return null;
+  const iso = data.meeting.meeting_date;
+  if (data.meeting.bank_code === "ECB") {
+    return { bank: "ECB" as const, iso, ecb: ecbMeetingCopy(iso, formatShortDate(iso)) };
+  }
+  const top = [...data.outcomes].sort((a, b) => b.probability - a.probability)[0];
+  return top ? { bank: "FED" as const, iso, data, top } : null;
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const data = await getMeetingById(id);
-  if (!data || MOCK_FED_PROBABILITIES.includes(data)) return { title: "Meeting not found" };
-
-  const top = [...data.outcomes].sort((a, b) => b.probability - a.probability)[0];
-  const bank = data.meeting.bank_code;
-  const date = formatShortDate(data.meeting.meeting_date);
-  const pct = Math.round(top.probability * 100);
-  const action = top.label === "Hold" ? "hold" : `move ${top.label}`;
+  const meeting = await getPageMeeting(id);
+  if (!meeting) return { title: "Meeting not found" };
+  const { bank, iso, top, ecb } = meeting;
+  const date = formatShortDate(iso);
 
   const title =
     bank === "FED"
       ? `Will the Fed cut rates on ${date}?`
-      : `ECB rate decision ${date}: what to expect`;
+      : ecb.title;
   const description =
     bank === "FED"
-      ? `Market-implied odds for the FOMC ${date} decision: ${pct}% chance to ${action}. Available estimates with up to 60 days of history.`
-      : `The ECB Governing Council meets on ${date}. Check the published deposit rate and meeting calendar.`;
+      ? `Market-implied odds for the FOMC ${date} decision: ${Math.round(top.probability * 100)}% chance to ${top.label === "Hold" ? "hold" : `move ${top.label}`}. Available estimates with up to 60 days of history.`
+      : ecb.answer;
 
   return {
     title,
@@ -79,30 +91,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function MeetingPage({ params }: PageProps) {
   const { id } = await params;
-  const data = await getMeetingById(id);
-  if (!data || MOCK_FED_PROBABILITIES.includes(data)) notFound();
+  const meeting = await getPageMeeting(id);
+  if (!meeting) notFound();
+  const { bank, iso, ecb, data, top } = meeting;
 
   const [history, context] = await Promise.all([
-    getMeetingHistory(id, 60),
-    getMeetingContext(id),
+    bank === "FED" ? getMeetingHistory(id, 60) : [],
+    bank === "FED" ? getMeetingContext(id) : { prior: null, next: null },
   ]);
-  const top = [...data.outcomes].sort((a, b) => b.probability - a.probability)[0];
-  const bank = data.meeting.bank_code;
-  const shortDate = formatShortDate(data.meeting.meeting_date);
+  const shortDate = formatShortDate(iso);
   const question =
     bank === "FED"
       ? `Will the Fed cut rates on ${shortDate}?`
-      : `When is this ECB decision?`;
+      : ecb.question;
   const answer =
     bank === "FED"
       ? `Markets price a ${Math.round(top.probability * 100)}% chance the Fed will ${top.label === "Hold" ? "hold rates" : `move ${top.label}`} at the ${shortDate} FOMC meeting.`
-      : `The ECB Governing Council meets on ${shortDate}. The ECB deposit rate was ${POLICY_REFERENCES.ECB.rate} in its ${POLICY_REFERENCES.ECB.date} decision. Forward probabilities are unavailable.`;
+      : ecb.answer;
 
   // Find a dated baseline. A month of observations can have multiple runs per day.
-  const topSeries = history.find((s) => s.delta_bps === top.delta_bps);
-  const cutoff = Date.parse(data.snapshot_at) - 30 * 86400000;
+  const topSeries = top && history.find((s) => s.delta_bps === top.delta_bps);
+  const cutoff = data ? Date.parse(data.snapshot_at) - 30 * 86400000 : 0;
   const then = topSeries?.series.findLast((point) => Date.parse(point.snapshot_at) <= cutoff);
-  const delta = then && top.probability - then.probability;
+  const delta = then && top && top.probability - then.probability;
   const deltaLabel = then && delta && Math.abs(delta) > 0.01
     ? `${delta > 0 ? "+" : ""}${(delta * 100).toFixed(0)} percentage points since ${then.snapshot_at.slice(0, 10)}`
     : null;
@@ -113,8 +124,9 @@ export default async function MeetingPage({ params }: PageProps) {
         data={{
           "@context": "https://schema.org",
           "@type": "Article",
-          headline: `${bank} ${formatShortDate(data.meeting.meeting_date)} rate decision`,
+          headline: ecb?.title ?? `${bank} ${shortDate} rate decision`,
           description: answer,
+          ...(ecb && { citation: ecb.source }),
           author: { "@type": "Organization", name: "RateRadar" },
           publisher: { "@type": "Organization", name: "RateRadar" },
           mainEntityOfPage: `https://rateradar-web.vercel.app/meeting/${id}`,
@@ -134,7 +146,7 @@ export default async function MeetingPage({ params }: PageProps) {
             {
               "@type": "ListItem",
               position: 2,
-              name: `${bank} ${formatShortDate(data.meeting.meeting_date)}`,
+              name: `${bank} ${shortDate}`,
               item: `https://rateradar-web.vercel.app/meeting/${id}`,
             },
           ],
@@ -167,11 +179,13 @@ export default async function MeetingPage({ params }: PageProps) {
             : "European Central Bank (Governing Council)"}
         </SectionLabel>
         <h1 className="mt-3 font-serif text-5xl font-medium leading-tight tracking-tight text-ink sm:text-6xl">
-          {formatLongDate(data.meeting.meeting_date)}
+          {formatLongDate(iso)}
         </h1>
-        <div className="mt-4 text-ink-mute">
-          <MeetingCountdown meetingDate={data.meeting.meeting_date} />
-        </div>
+        {!ecb?.completed && (
+          <div className="mt-4 text-ink-mute">
+            <MeetingCountdown meetingDate={iso} />
+          </div>
+        )}
         <h2 className="mt-6 font-serif text-2xl font-medium text-ink-soft">
           {question}
         </h2>
@@ -182,7 +196,8 @@ export default async function MeetingPage({ params }: PageProps) {
       {bank === "ECB" ? (
         <section className="my-10 space-y-4">
           <p className="max-w-2xl leading-relaxed">{answer}</p>
-          <a className="text-hold underline underline-offset-4" href={POLICY_REFERENCES.ECB.url}>Read the ECB decision</a>
+          <a className="block text-hold underline underline-offset-4" href={ecb.source}>{ecb.sourceLabel}</a>
+          <Link className="block text-cut underline underline-offset-4" href="/ecb">ECB decision calendar</Link>
         </section>
       ) : (
         <>
@@ -252,7 +267,7 @@ export default async function MeetingPage({ params }: PageProps) {
         <div className="mt-4">
           <ShareButtons
             meetingId={id}
-            title={bank === "ECB" ? `ECB decision on ${shortDate}` : `${bank} ${formatShortDate(data.meeting.meeting_date)} · ${Math.round(top.probability * 100)}% ${top.label === "Hold" ? "hold" : `move ${top.label}`}`}
+            title={bank === "ECB" ? ecb.title : `${bank} ${shortDate} · ${Math.round(top.probability * 100)}% ${top.label === "Hold" ? "hold" : `move ${top.label}`}`}
           />
         </div>
       </section>
@@ -267,22 +282,27 @@ export default async function MeetingPage({ params }: PageProps) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <AppStoreBadge slug="meeting-detail" />
           <span className="max-w-sm text-sm leading-relaxed text-ink-mute">
-            Follow this meeting on your phone and get{" "}
-            <Link
-              href="/rate-cut-alerts"
-              className="text-cut underline-offset-4 hover:text-ink hover:underline"
-            >
-              an alert when the odds move
-            </Link>
-            .
+            {bank === "ECB" ? "Follow the ECB calendar and Fed estimates on your iPhone." : (
+              <>
+                Follow this meeting on your phone and get{" "}
+                <Link
+                  href="/rate-cut-alerts"
+                  className="text-cut underline-offset-4 hover:text-ink hover:underline"
+                >
+                  an alert when the odds move
+                </Link>
+                .
+              </>
+            )}
           </span>
         </div>
       </section>
 
       <footer className="mt-10 pt-8 text-sm text-ink-mute">
         <p>
-          Probabilities are recomputed twice per business day, after the
-          European close and after the US close. See{" "}
+          {bank === "ECB"
+            ? "RateRadar lists published ECB rates and meeting dates. Forward odds are unavailable."
+            : "Probabilities are recomputed twice per business day, after the European close and after the US close."} See{" "}
           <Link
             href="/methodology"
             className="text-cut hover:text-ink underline-offset-4 hover:underline"

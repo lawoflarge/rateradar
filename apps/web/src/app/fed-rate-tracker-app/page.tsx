@@ -168,12 +168,9 @@ export default function FedRateTrackerAppPage() {
             pipeline runs on a schedule. Estimates can lag market changes.
           </li>
           <li>
-            <strong className="text-ink">
-              ECB odds are spot anchored today.
-            </strong>{" "}
-            The ECB side tracks the Governing Council calendar and the current
-            Deposit Facility Rate. Forward-implied ECB probabilities of the same
-            quality as the Fed side are not there yet.
+            <strong className="text-ink">ECB coverage.</strong>{" "}
+            RateRadar shows Governing Council meeting dates and the published
+            deposit facility rate. Forward market odds are unavailable for the ECB.
           </li>
           <li>
             <strong className="text-ink">It carries ads.</strong> That is how a

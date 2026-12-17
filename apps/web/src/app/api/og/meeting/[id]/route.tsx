@@ -106,11 +106,15 @@ const OG_CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const data = await getMeetingById(id);
+  // ECB source rows are calendar placeholders, not market probabilities.
+  const data = id.startsWith("ECB-") ? null : await getMeetingById(id);
+  if (id.startsWith("ECB-") || data?.meeting.bank_code === "ECB") {
+    return Response.redirect(new URL("/api/og/default", req.url), 307);
+  }
 
   const ogFonts = await loadOgFonts();
 
@@ -378,7 +382,7 @@ export async function GET(
           }}
         >
           <div style={{ display: "flex" }}>
-            Historical probability tracking · Fed + ECB
+            Fed probability history · ECB meeting dates
           </div>
           <div style={{ display: "flex" }}>rateradar-web.vercel.app</div>
         </div>
