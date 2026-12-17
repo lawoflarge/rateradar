@@ -11,7 +11,7 @@ const BASE_URL = "https://rateradar-web.vercel.app";
 export const metadata: Metadata = {
   title: "Fed Rate Cut Alerts on iPhone",
   description:
-    "Get a notification before every FOMC and ECB decision, and when the odds of a cut move sharply. Two alert types, one threshold you set yourself, from 5 to 25 percentage points.",
+    "Set reminders for scheduled FOMC and ECB meetings on iPhone. Choose a threshold of 5 to 25 percentage points for changes in Fed estimates.",
   alternates: { canonical: "/rate-cut-alerts" },
   openGraph: {
     title: "Fed rate cut alerts on iPhone · RateRadar",
@@ -101,9 +101,8 @@ export default function RateCutAlertsPage() {
           Fed rate cut alerts on iPhone
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-          Checking the odds every morning is a chore. RateRadar reverses it: a
-          reminder before each Fed and ECB decision, and a nudge when the odds of
-          a cut move past a threshold you set.
+          Set reminders for scheduled Fed and ECB meetings. Choose how far
+          a Fed estimate has to move before your iPhone alerts you.
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
           <AppStoreBadge slug="alerts-hero" priority />

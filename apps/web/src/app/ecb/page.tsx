@@ -7,8 +7,13 @@ import { MeetingCountdown } from "@/components/MeetingCountdown";
 import { Rule } from "@/components/Rule";
 import { SectionLabel } from "@/components/SectionLabel";
 import { AD_SLOTS } from "@/lib/ad-slots";
-import { getEcbProbabilities, pickNextMeeting } from "@/lib/data";
-import { POLICY_REFERENCES } from "@/lib/policy-rates";
+import {
+  ECB_CALENDAR_URL,
+  ECB_DECISION_ID,
+  ECB_DECISION_TEXT,
+  POLICY_REFERENCES,
+  upcomingEcbDecisions,
+} from "@/lib/policy-rates";
 
 const source = POLICY_REFERENCES.ECB;
 
@@ -33,14 +38,14 @@ function formatShortDate(iso: string): string {
   });
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  const next = pickNextMeeting(await getEcbProbabilities());
+export function generateMetadata(): Metadata {
+  const [next] = upcomingEcbDecisions();
   const title = next
-    ? `Next ECB Meeting ${formatShortDate(next.meeting.meeting_date)}: rate decision`
-    : "Next ECB Meeting: Governing Council schedule";
+    ? `Next ECB rate decision · ${formatShortDate(next)}`
+    : "ECB rate decisions and Governing Council schedule";
   const description = next
-    ? `The next ECB Governing Council rate decision is on ${formatLongDate(next.meeting.meeting_date)}. See the schedule and dated deposit rate reference.`
-    : "Check ECB decision dates and the source for RateRadar’s reference deposit rate.";
+    ? `The next ECB decision is scheduled for ${formatShortDate(next)}. The ${source.date} decision raised the deposit rate to ${source.rate} effective ${source.effectiveDate}.`
+    : ECB_DECISION_TEXT;
   return {
     title,
     description,
@@ -49,16 +54,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function EcbHubPage() {
-  const meetings = await getEcbProbabilities();
-  const next = pickNextMeeting(meetings);
-  const todayISO = new Date().toISOString().slice(0, 10);
-  const upcoming = [...meetings]
-    .filter((m) => m.meeting.meeting_date >= todayISO)
-    .sort((a, b) => (a.meeting.meeting_date < b.meeting.meeting_date ? -1 : 1));
-  const year = next
-    ? new Date(next.meeting.meeting_date).getFullYear()
-    : new Date().getFullYear();
+export default function EcbHubPage() {
+  const upcoming = upcomingEcbDecisions();
+  const [next] = upcoming;
+  const nextAnswer = next
+    ? `The next ECB Governing Council rate decision is scheduled for ${formatLongDate(next)}.`
+    : "Check the official Governing Council calendar for the next rate decision.";
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -69,20 +70,18 @@ export default async function EcbHubPage() {
           mainEntity: [
             {
               "@type": "Question",
-              name: "When is the next ECB meeting?",
+              name: "When is the next ECB rate decision?",
               acceptedAnswer: {
                 "@type": "Answer",
-                text: next
-                  ? `The next ECB Governing Council monetary-policy meeting is on ${formatLongDate(next.meeting.meeting_date)}.`
-                  : "The next ECB meeting date will be shown here once scheduled.",
+                text: nextAnswer,
               },
             },
             {
               "@type": "Question",
-              name: "What ECB rate does RateRadar use?",
+              name: `What did the ECB decide on ${source.date}?`,
               acceptedAnswer: {
                 "@type": "Answer",
-                text: `The ECB deposit facility rate was ${source.rate} in its ${source.date} decision.`,
+                text: ECB_DECISION_TEXT,
               },
             },
           ],
@@ -102,15 +101,14 @@ export default async function EcbHubPage() {
       <header className="mb-12">
         <SectionLabel>European Central Bank (Governing Council)</SectionLabel>
         <h1 className="mt-3 font-serif text-5xl font-medium leading-tight tracking-tight text-ink sm:text-6xl">
-          {next ? `Next ECB Meeting: ${formatLongDate(next.meeting.meeting_date)}` : "Next ECB Meeting"}
+          {next ? `Next ECB rate decision · ${formatLongDate(next)}` : "ECB rate decisions"}
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-          The ECB Governing Council sets the deposit facility rate.
-          {next ? ` The next decision is on ${formatLongDate(next.meeting.meeting_date)}.` : ""}
+          {nextAnswer}
         </p>
         {next && (
           <div className="mt-4 text-ink-mute">
-            <MeetingCountdown meetingDate={next.meeting.meeting_date} />
+            <MeetingCountdown meetingDate={next} />
           </div>
         )}
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -132,10 +130,16 @@ export default async function EcbHubPage() {
 
       <section className="my-10 grid gap-8 border-y border-ink/15 py-8 sm:grid-cols-2">
         <div>
-          <SectionLabel>Reference deposit rate</SectionLabel>
-          <div className="mt-2 font-serif text-2xl font-medium text-ink">{source.rate}</div>
+          <SectionLabel>Deposit facility rate</SectionLabel>
+          <div className="mt-2 font-serif text-2xl font-medium text-ink">
+            {source.rate} effective {source.effectiveDate}
+          </div>
+          <p className="mt-3 text-ink-soft">{ECB_DECISION_TEXT}</p>
+          <Link className="mt-3 inline-block text-cut underline underline-offset-4" href={`/meeting/${ECB_DECISION_ID}`}>
+            December decision details
+          </Link>
           <a href={source.url} className="mt-1 block text-sm text-hold underline underline-offset-4">
-            ECB decision on {source.date}
+            Official ECB decision on {source.date}
           </a>
           <a className="mt-3 block text-sm text-hold underline underline-offset-4" href="https://www.ecb.europa.eu/stats/policy_and_exchange_rates/key_ecb_interest_rates/html/index.en.html">
             Check the latest official ECB rates
@@ -158,23 +162,27 @@ export default async function EcbHubPage() {
       <Rule tone="soft" />
 
       <section className="my-12">
-        <SectionLabel>{upcoming.length > 0 ? `Upcoming ${year} ECB meetings` : "ECB meetings"}</SectionLabel>
-        <a className="mt-3 inline-block text-hold underline underline-offset-4" href="https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html">
+        <SectionLabel>ECB rate decision calendar</SectionLabel>
+        <p className="mt-3 text-ink-soft">
+          Decisions are scheduled for the second day of each monetary policy meeting.
+        </p>
+        <a className="mt-3 inline-block text-hold underline underline-offset-4" href={ECB_CALENDAR_URL}>
           Official Governing Council calendar
         </a>
-        <ul className="mt-4 divide-y divide-ink/10">
-          {upcoming.map((m) => (
-            <li key={m.meeting.id}>
-              <Link
-                href={`/meeting/${m.meeting.id}`}
-                className="flex items-center justify-between py-3 text-ink hover:text-cut"
-              >
-                <span className="font-medium">{formatLongDate(m.meeting.meeting_date)}</span>
-                <span className="font-mono text-sm tabular-nums text-ink-mute">View →</span>
-              </Link>
-            </li>
+        <div className="mt-6 grid gap-8 sm:grid-cols-2">
+          {[...new Set(upcoming.map((date) => date.slice(0, 4)))].map((year) => (
+            <section key={year}>
+              <h2 className="font-serif text-2xl">{year}</h2>
+              <ul className="mt-2 divide-y divide-ink/10">
+                {upcoming.filter((date) => date.startsWith(year)).map((date) => (
+                  <li key={date} className="py-3">
+                    <time dateTime={date}>{formatLongDate(date)}</time>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </section>
 
       <section className="my-10" aria-label="Advertisement">

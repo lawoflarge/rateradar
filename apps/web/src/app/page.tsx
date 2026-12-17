@@ -11,11 +11,10 @@ import { ProbabilityTable } from "@/components/ProbabilityTable";
 import { Rule } from "@/components/Rule";
 import { SectionLabel } from "@/components/SectionLabel";
 import {
-  getEcbProbabilities,
   getFedProbabilities,
   getMeetingHistory,
 } from "@/lib/data";
-import { CURRENT_POLICY_RATES } from "@/lib/policy-rates";
+import { CURRENT_POLICY_RATES, ECB_DECISION_TEXT, upcomingEcbDecisions } from "@/lib/policy-rates";
 import { loadJsonSnapshotAt } from "@/lib/snapshots";
 import type { MeetingProbabilities, ProbabilitySeries } from "@/lib/types";
 
@@ -39,7 +38,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Does RateRadar track the European Central Bank too?",
-    a: "RateRadar includes the European Central Bank calendar and its deposit rate. RateRadar does not have a forward pricing source for ECB decisions.",
+    a: `RateRadar includes the European Central Bank calendar and its deposit rate. ${ECB_DECISION_TEXT} RateRadar does not publish ECB probabilities.`,
   },
   {
     q: "What does market-implied probability mean?",
@@ -92,10 +91,8 @@ async function prefetchHistory(
 }
 
 export default async function Home() {
-  const [fed, ecb] = await Promise.all([
-    getFedProbabilities(),
-    getEcbProbabilities(),
-  ]);
+  const fed = await getFedProbabilities();
+  const [nextEcb] = upcomingEcbDecisions();
 
   const [fedHistory, fedSnapshotMeta] = await Promise.all([
     prefetchHistory(fed, 3),
@@ -240,7 +237,7 @@ export default async function Home() {
         )}
         <p>
           <Link href="/ecb" className="text-hold underline underline-offset-4">ECB meeting calendar</Link>
-          {ecb[0] && ` · ${new Date(ecb[0].meeting.meeting_date + "T00:00:00").toLocaleDateString("en-US", { dateStyle: "long" })}`}
+          {nextEcb && ` · Next decision scheduled for ${new Date(nextEcb + "T00:00:00").toLocaleDateString("en-US", { dateStyle: "long" })}`}
           {" "}· Forward odds are unavailable for the euro area.
         </p>
       </section>

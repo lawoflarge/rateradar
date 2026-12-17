@@ -7,8 +7,8 @@ import { MostLikelyPath } from "@/components/MostLikelyPath";
 import { Rule } from "@/components/Rule";
 import { SectionLabel } from "@/components/SectionLabel";
 import { AD_SLOTS } from "@/lib/ad-slots";
-import { getEcbProbabilities, getFedProbabilities } from "@/lib/data";
-import { CURRENT_POLICY_RATES, POLICY_REFERENCES } from "@/lib/policy-rates";
+import { getFedProbabilities } from "@/lib/data";
+import { CURRENT_POLICY_RATES, POLICY_REFERENCES, upcomingEcbDecisions } from "@/lib/policy-rates";
 
 export const revalidate = 300;
 
@@ -26,14 +26,12 @@ export const metadata: Metadata = {
 };
 
 export default async function ComparePage() {
-  const [fed, ecb] = await Promise.all([
-    getFedProbabilities(),
-    getEcbProbabilities(),
-  ]);
+  const fed = await getFedProbabilities();
+  const [nextEcb] = upcomingEcbDecisions();
 
   const banks = [
-    { id: "FED", href: "/fed", meeting: fed[0] },
-    { id: "ECB", href: "/ecb", meeting: ecb[0] },
+    { id: "FED", href: "/fed", meeting: fed[0]?.meeting.meeting_date },
+    { id: "ECB", href: "/ecb", meeting: nextEcb },
   ] as const;
 
   return (
@@ -73,12 +71,17 @@ export default async function ComparePage() {
             <div key={id}>
               <SectionLabel>{ref.label}</SectionLabel>
               <h2 className="mt-2 font-serif text-3xl font-medium">{ref.rate}</h2>
+              {"effectiveDate" in ref && (
+                <p className="mt-2 text-ink-soft">
+                  Effective {ref.effectiveDate}, up {ref.changeBps} basis points from {ref.previousRate}.
+                </p>
+              )}
               <a className="mt-3 block text-hold underline underline-offset-4" href={ref.url}>
                 Decision on {ref.date}
               </a>
               <Link href={href} className="mt-6 block underline underline-offset-4">
                 {id === "FED" ? "Fed" : "ECB"} meeting calendar
-                {meeting && ` · ${meeting.meeting.meeting_date}`}
+                {meeting && ` · ${meeting}`}
               </Link>
             </div>
           );
