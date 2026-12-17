@@ -1,29 +1,30 @@
 # RateRadar: Fed Rate Tracker
 
-> RateRadar is a free iPhone app and web app that tracks the U.S. federal funds rate and the market-implied probability of every upcoming Federal Reserve (FOMC) and European Central Bank (ECB) interest-rate decision, with 60 days of history showing how the odds moved into each meeting.
+> RateRadar is a free iPhone app and web dashboard for tracking Federal Reserve rate estimates over time. The European Central Bank view covers decision dates and the published deposit rate.
 
-RateRadar computes its own probabilities in-house from 30-Day Fed Funds Futures and €STR OIS quotes, using the public CME step-function methodology. It never scrapes CME FedWatch or ECB Watch. Not financial advice.
+Fed estimates use 30-Day Fed Funds Futures. There is no forward pricing feed for ECB probabilities. The iPhone app can display up to 60 days of history for a Fed meeting with saved observations. Estimates can change before the actual policy decision.
 
 ## Key facts
 - Platform: iPhone (iOS); also a free web app. No Android version yet.
 - Price: Free (no in-app purchases or subscriptions at this time).
 - Category: Finance.
 - Coverage: U.S. Federal Reserve (FOMC) and European Central Bank (ECB).
-- Data: computed in-house from Fed Funds Futures and €STR OIS; never scraped.
-- Differentiator: 60 days of historical probability charts per meeting, plus meeting reminders and sharp-move alerts.
+- Data comes from futures prices for the Fed and published rates for the ECB.
+- Meeting reminders and rate shift alerts are available on iPhone.
 
 ## App
-- [RateRadar on the App Store](https://apps.apple.com/us/app/rateradar-fed-rate-tracker/id6768628917): Free iPhone app for Fed + ECB rate-decision probabilities with historical tracking.
+- [RateRadar on the App Store](https://apps.apple.com/us/app/rateradar-fed-rate-tracker/id6768628917): Free iPhone app with Fed decision estimates, historical tracking and ECB meeting dates.
 
 ## Website
-- [Dashboard](https://rateradar-web.vercel.app/): Live Fed + ECB probabilities and the most-likely rate path.
+- [Dashboard](https://rateradar-web.vercel.app/): Fed estimates where available, plus ECB meeting dates.
+- [Percentage point calculator](https://rateradar-web.vercel.app/percentage-point-calculator) compares two probabilities. An increase from 40% to 48% is 8 percentage points or 20% relative growth.
 - [Fed](https://rateradar-web.vercel.app/fed): Next FOMC meeting, with odds of a hold, cut, or hike.
-- [ECB](https://rateradar-web.vercel.app/ecb): Next ECB decision and its implied rate path.
-- [Fed vs ECB](https://rateradar-web.vercel.app/compare): Side-by-side divergence view.
+- [ECB](https://rateradar-web.vercel.app/ecb): ECB meeting dates and reference deposit rate.
+- [Fed vs ECB](https://rateradar-web.vercel.app/compare): Comparison of available data for both central banks.
 - [Methodology](https://rateradar-web.vercel.app/methodology): How the probabilities are computed.
 - [Glossary](https://rateradar-web.vercel.app/glossary): Plain-English rate terms (FOMC, basis points, and more).
 
 ## Pricing
 - [Pricing details](https://rateradar-web.vercel.app/pricing.md): RateRadar is free to download and use.
 
-Last updated: 2026-07-23
+Last updated 2026-12-17

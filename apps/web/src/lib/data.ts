@@ -144,9 +144,11 @@ export async function getProbabilities(
   }
 }
 
-/** Backwards-compatible shortcut for FED. */
-export const getFedProbabilities = (): Promise<MeetingProbabilities[]> =>
-  getProbabilities("FED");
+/** Keep built-in demo meetings out of the public pages and sitemap. */
+export async function getFedProbabilities(): Promise<MeetingProbabilities[]> {
+  const meetings = await getProbabilities("FED");
+  return meetings === MOCK_FED_PROBABILITIES ? [] : meetings;
+}
 
 /** ECB counterpart. */
 export const getEcbProbabilities = (): Promise<MeetingProbabilities[]> =>

@@ -8,28 +8,31 @@ import { ScenarioBuilder } from "@/components/ScenarioBuilder";
 import { Rule } from "@/components/Rule";
 import { SectionLabel } from "@/components/SectionLabel";
 import { AD_SLOTS } from "@/lib/ad-slots";
-import { getEcbProbabilities, getFedProbabilities } from "@/lib/data";
+import { getFedProbabilities } from "@/lib/data";
 
 export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Rate scenarios · what-if conditional paths",
   description:
-    "Condition on a single Fed or ECB meeting outcome and see the re-anchored market-implied rate path for the meetings that follow. A transparent what-if, not a forecast.",
+    "Try a hypothetical Fed meeting outcome when estimates are available, or compare two probabilities in percentage points.",
   openGraph: {
     title: "Rate scenarios · what-if conditional paths",
     description:
-      "What if the Fed cuts in March? Condition on a meeting outcome and see the re-anchored implied path.",
+      "What if the Fed cuts at its next meeting? Explore a hypothetical rate path or compare two probabilities.",
     type: "website",
   },
   alternates: { canonical: "/scenarios" },
 };
 
 export default async function ScenariosPage() {
-  const [fed, ecb] = await Promise.all([
-    getFedProbabilities(),
-    getEcbProbabilities(),
-  ]);
+  const fed = await getFedProbabilities();
+  // The database feed uses zero placeholders for every post-meeting rate.
+  // A conditional path needs a real anchor and a later meeting to project.
+  const hasPath = fed.length > 1 && fed.every(({ outcomes }) =>
+    outcomes.some((outcome) => outcome.post_meeting_rate !== 0) &&
+    outcomes.every((outcome) => Number.isFinite(outcome.post_meeting_rate)),
+  );
 
   return (
     <main className="mx-auto max-w-5xl px-6 py-10">
@@ -38,9 +41,9 @@ export default async function ScenariosPage() {
         Conditional rate paths
       </h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-mute">
-        Pick a meeting and an outcome, for example &ldquo;Fed cuts 25bp in
-        March&rdquo;, and see how the market-implied path for the following
-        meetings re-anchors on that assumption.
+        A Fed scenario shows how one hypothetical decision would change the
+        starting point for later meetings. ECB scenarios need forward prices,
+        which are currently unavailable.
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
         <AppStoreBadge slug="scenarios-hero" priority />
@@ -57,7 +60,13 @@ export default async function ScenariosPage() {
       </div>
       <Rule />
       <div className="mt-6">
-        <ScenarioBuilder fed={fed} ecb={ecb} />
+        {hasPath ? (
+          <ScenarioBuilder fed={fed} />
+        ) : (
+          <p>There is no complete Fed rate path available right now.{" "}
+            <Link className="underline underline-offset-4" href="/percentage-point-calculator">Try a sample probability comparison.</Link>
+          </p>
+        )}
       </div>
       <section className="my-10" aria-label="Advertisement">
         <AdSlot slot={AD_SLOTS.scenarios} format="auto" />

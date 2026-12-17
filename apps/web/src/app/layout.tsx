@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, IBM_Plex_Serif } from "next/font/google";
 import Script from "next/script";
 import { APP_STORE_ID, appStoreUrl } from "@/components/AppStoreBadge";
+import { screenshots } from "@/components/AppScreenshot";
 import { AsoAnalytics } from "@/components/AsoAnalytics";
 import { JsonLd } from "@/components/JsonLd";
 import { NavBar } from "@/components/NavBar";
@@ -44,11 +45,11 @@ const plexSerif = IBM_Plex_Serif({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "RateRadar · Fed + ECB rate-decision probabilities",
+    default: "RateRadar · Fed rate odds and ECB meetings",
     template: "%s · RateRadar",
   },
   description:
-    "Track market-implied probabilities for Fed and ECB interest-rate decisions, with historical charts showing how expectations have shifted over days and weeks.",
+    "Explore Fed decision odds, historical estimates and ECB policy meeting dates.",
   applicationName: "RateRadar",
   alternates: { canonical: "/" },
   robots: {
@@ -65,7 +66,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "RateRadar",
     description:
-      "Fed + ECB rate-decision probabilities with historical tracking. See where rates are headed before the meeting.",
+      "Track estimated Fed rate odds over time and check ECB meeting dates.",
     type: "website",
     siteName: "RateRadar",
     locale: "en_US",
@@ -75,7 +76,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "RateRadar",
-    description: "Fed + ECB rate-decision probabilities with historical tracking.",
+    description: "Fed rate estimates, historical tracking and ECB meeting dates.",
     images: ["/api/og/default"],
   },
   appleWebApp: { capable: true, title: "RateRadar" },
@@ -104,7 +105,7 @@ export default function RootLayout({
             name: "RateRadar",
             url: SITE_URL,
             description:
-              "Market-implied probabilities for Fed and ECB interest-rate decisions, with historical tracking.",
+              "Market-implied estimates for Fed decisions, historical tracking and ECB meeting dates.",
           }}
         />
         {/* The app itself. No aggregateRating: the App Store listing has no
@@ -116,11 +117,12 @@ export default function RootLayout({
             name: "RateRadar: Fed Rate Tracker",
             applicationCategory: "FinanceApplication",
             operatingSystem: "iOS 17.0 or later",
-            softwareVersion: "1.3.0",
+            softwareVersion: "1.3.1",
+            screenshot: Object.keys(screenshots).map((id) => `${SITE_URL}/shots/${id}.webp`),
             url: SITE_URL,
             installUrl: appStoreUrl("schema"),
             description:
-              "RateRadar tracks the market-implied probability of every upcoming US Federal Reserve and European Central Bank interest rate decision, showing whether a hold, cut, or hike is priced in, plus 60 days of history of how those odds have moved.",
+              "RateRadar tracks Fed rate estimates, up to 60 days of probability history and ECB meeting dates.",
             offers: {
               "@type": "Offer",
               price: "0",

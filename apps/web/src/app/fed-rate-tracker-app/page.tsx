@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppScreenshot } from "@/components/AppScreenshot";
 import { AppStoreBadge } from "@/components/AppStoreBadge";
 import { JsonLd } from "@/components/JsonLd";
 import { Rule } from "@/components/Rule";
@@ -10,12 +11,12 @@ const BASE_URL = "https://rateradar-web.vercel.app";
 export const metadata: Metadata = {
   title: "Fed Rate Tracker App for iPhone",
   description:
-    "A free iPhone app for FOMC and ECB rate decisions: the odds of a cut, hold, or hike at every meeting, 60 days of probability history, and alerts when the odds move. No account, no in-app purchases.",
+    "View Fed rate decision estimates, up to 60 days of probability history and ECB meeting dates. See app screenshots and set alerts on iPhone.",
   alternates: { canonical: "/fed-rate-tracker-app" },
   openGraph: {
     title: "Fed Rate Tracker App for iPhone · RateRadar",
     description:
-      "FOMC and ECB decision odds, 60 days of history, and alerts when the odds move. Free on iPhone.",
+      "Fed decision odds, market history and ECB decision dates on your iPhone.",
     type: "website",
     images: ["/api/og/default"],
   },
@@ -23,30 +24,26 @@ export const metadata: Metadata = {
 
 const SCREENS = [
   {
-    src: "/shots/01.webp",
-    alt: "RateRadar dashboard on iPhone showing the next Federal Reserve decision and the current market-implied odds.",
-    title: "The next decision, first thing",
-    body: "The dashboard opens on whichever meeting comes next, Fed or ECB, with a countdown, the current policy rate, and the outcome the market is leaning toward.",
+    id: "01",
+    title: "Find the next meeting",
+    body: "The dashboard lists upcoming decisions. This June 2026 example shows an earlier app design. Today, the euro area view uses published rates and a calendar. It has no forward pricing feed.",
   },
   {
-    src: "/shots/02.webp",
-    alt: "Outcome distribution screen asking whether the Fed will cut rates on December 9, 2026, with hold at 64 percent as the most likely outcome.",
-    title: "Every outcome, not just the headline",
-    body: "Each meeting breaks out into its full distribution: hold, 25 bps, 50 bps, in either direction, each with its own probability and the post-meeting rate it implies.",
+    id: "02",
+    title: "Check the alternatives",
+    body: "In this December example the model assigned a 64% probability to a hold. The remaining 36% was split across other possibilities. Even the leading outcome is uncertain.",
   },
   {
-    src: "/shots/03.webp",
-    alt: "Per-meeting probability table for an FOMC meeting with a 60-day probability history chart underneath.",
-    title: "Sixty days of how the odds moved",
-    body: "Under every meeting sits a history chart. The odds are saved each run and kept for 60 days, so you see the drift into the meeting rather than one frozen snapshot.",
+    id: "03",
+    title: "Follow the same outcome over time",
+    body: "The chart beneath the table shows up to 60 days of observations. Follow the line for one outcome to see how its probability moved as the decision approached.",
   },
   {
-    src: "/shots/04.webp",
-    alt: "Alerts settings screen with meeting reminders and rate shift alerts, and a sharp move threshold set to 8 percentage points.",
-    title: "A nudge when something changes",
-    body: "Meeting reminders the evening before and the morning of each decision, plus a rate shift alert when the leading outcome flips or moves past a threshold you set.",
+    id: "04",
+    title: "Choose your threshold",
+    body: "Switch on reminders before decisions or ask for a rate shift alert. The example uses the default threshold of eight percentage points.",
   },
-];
+] as const;
 
 const FAQ = [
   {
@@ -59,11 +56,11 @@ const FAQ = [
   },
   {
     q: "How often do the numbers update?",
-    a: "The pipeline runs twice per business day, after the European close and after the US close, and writes a fresh snapshot each time. Between runs the app shows the last computed snapshot with its timestamp, so you always know how old a number is.",
+    a: "The pipeline is scheduled twice per business day. The results depend on the available market data. Check the snapshot time to see when the estimate was calculated.",
   },
   {
     q: "Does the app cover the ECB as well as the Fed?",
-    a: "It covers both calendars. Fed probabilities are derived forward from 30-Day Fed Funds Futures. ECB coverage tracks the Governing Council calendar and the current Deposit Facility Rate, and is spot anchored, because there is no free forward rate source of the same quality for the euro area yet.",
+    a: "Yes. Fed estimates use 30-Day Fed Funds Futures. The ECB view covers meeting dates and published rates. RateRadar has no forward pricing feed for the euro area.",
   },
 ];
 
@@ -110,9 +107,8 @@ export default function FedRateTrackerAppPage() {
           Fed rate tracker app for iPhone
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-          RateRadar puts the market-implied odds of every upcoming FOMC and ECB
-          decision on your phone, keeps 60 days of how those odds moved, and
-          tells you when they move sharply.
+          Check Fed rate odds, compare up to 60 days of snapshots and choose
+          when a move deserves an alert. You can also check ECB decision dates.
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
           <AppStoreBadge slug="app-hero" priority />
@@ -125,23 +121,16 @@ export default function FedRateTrackerAppPage() {
       <Rule />
 
       <section className="my-12">
-        <SectionLabel>Screen by screen</SectionLabel>
+        <SectionLabel>Historical app examples · Tap to enlarge</SectionLabel>
         <div className="mt-8 space-y-12">
           {SCREENS.map((s, i) => (
             <article
-              key={s.src}
-              className="grid gap-6 sm:grid-cols-[180px_1fr] sm:items-start"
+              key={s.id}
+              className="grid items-center gap-6 sm:grid-cols-[210px_1fr] sm:gap-12"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={s.src}
-                alt={s.alt}
-                width={221}
-                height={480}
-                loading={i === 0 ? "eager" : "lazy"}
-                decoding="async"
-                className="h-auto w-full max-w-[180px] rounded-lg border border-ink/10"
-              />
+              <div className="mx-auto w-full max-w-[236px] sm:max-w-[210px]">
+                <AppScreenshot id={s.id} sizes="(max-width: 639px) 236px, 210px" priority={i === 0} />
+              </div>
               <div>
                 <h2 className="font-serif text-2xl font-medium leading-tight text-ink">
                   {s.title}
@@ -149,6 +138,11 @@ export default function FedRateTrackerAppPage() {
                 <p className="mt-3 max-w-xl leading-relaxed text-ink-soft">
                   {s.body}
                 </p>
+                {s.id === "03" && (
+                  <Link className="mt-4 inline-block text-hold underline underline-offset-4" href="/percentage-point-calculator">
+                    Compare two probabilities
+                  </Link>
+                )}
               </div>
             </article>
           ))}
@@ -170,10 +164,8 @@ export default function FedRateTrackerAppPage() {
             will decide, and it is not financial advice.
           </li>
           <li>
-            <strong className="text-ink">It is not tick by tick.</strong> The
-            cadence is deliberately twice per business day, after the European
-            close and after the US close. If you need intraday ticks, you need a
-            terminal, not this app.
+            <strong className="text-ink">Scheduled updates.</strong> The data
+            pipeline runs on a schedule. Estimates can lag market changes.
           </li>
           <li>
             <strong className="text-ink">

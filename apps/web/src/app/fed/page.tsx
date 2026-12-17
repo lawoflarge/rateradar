@@ -9,6 +9,7 @@ import { Rule } from "@/components/Rule";
 import { SectionLabel } from "@/components/SectionLabel";
 import { AD_SLOTS } from "@/lib/ad-slots";
 import { getFedProbabilities, pickNextMeeting } from "@/lib/data";
+import { POLICY_REFERENCES } from "@/lib/policy-rates";
 import type { MeetingProbabilities, Outcome } from "@/lib/types";
 
 export const revalidate = 300;
@@ -37,9 +38,9 @@ function topOutcome(m: MeetingProbabilities): Outcome | null {
 }
 
 function summarize(next: MeetingProbabilities | null): string {
-  if (!next) return "The next FOMC meeting date will appear here once scheduled.";
+  if (!next) return "RateRadar has no estimate for an upcoming Fed decision. Check the official calendar for dates.";
   const top = topOutcome(next);
-  if (!top) return "The next FOMC meeting date will appear here once scheduled.";
+  if (!top) return "RateRadar has no estimate for an upcoming Fed decision. Check the official calendar for dates.";
   const pct = Math.round(top.probability * 100);
   const action = top.label === "Hold" ? "hold rates" : `move ${top.label}`;
   return `Markets price a ${pct}% chance the Fed will ${action} at the ${formatShortDate(next.meeting.meeting_date)} meeting.`;
@@ -51,8 +52,8 @@ export async function generateMetadata(): Promise<Metadata> {
     ? `Next Fed Meeting ${formatShortDate(next.meeting.meeting_date)}: rate-cut odds`
     : "Next Fed Meeting: FOMC schedule and rate-cut odds";
   const description = next
-    ? `${summarize(next)} Live FOMC probabilities and the full meeting schedule.`
-    : "Live market-implied probabilities for the next FOMC decision and the full Fed meeting schedule.";
+    ? `${summarize(next)} Explore the FOMC estimates and meeting dates.`
+    : "Check the Federal Reserve calendar, the dated target range and available meeting estimates.";
   return {
     title,
     description,
@@ -86,7 +87,7 @@ export default async function FedHubPage() {
                 "@type": "Answer",
                 text: next
                   ? `The next FOMC meeting is on ${formatLongDate(next.meeting.meeting_date)}.`
-                  : "The next FOMC meeting date will be shown here once scheduled.",
+                  : "Consult the Federal Reserve’s official meeting calendar for the next decision date.",
               },
             },
             {
@@ -115,6 +116,15 @@ export default async function FedHubPage() {
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
           {summarize(next)}
+        </p>
+        <p className="mt-4 leading-relaxed text-ink-soft">
+          The Fed set a target range of {POLICY_REFERENCES.FED.rate} in its{" "}
+          <a className="text-hold underline underline-offset-4" href={POLICY_REFERENCES.FED.url}>
+            {POLICY_REFERENCES.FED.date} decision
+          </a>.{" "}
+          <a className="text-hold underline underline-offset-4" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">
+            Official FOMC calendar
+          </a>
         </p>
         {next && (
           <div className="mt-4 text-ink-mute">
@@ -156,28 +166,30 @@ export default async function FedHubPage() {
 
       <Rule tone="soft" />
 
-      <section className="my-12">
-        <SectionLabel>Upcoming {year} FOMC meetings</SectionLabel>
-        <ul className="mt-4 divide-y divide-ink/10">
-          {upcoming.map((m) => {
-            const t = topOutcome(m);
-            if (!t) return null;
-            return (
-              <li key={m.meeting.id}>
-                <Link
-                  href={`/meeting/${m.meeting.id}`}
-                  className="flex items-center justify-between py-3 text-ink hover:text-cut"
-                >
-                  <span className="font-medium">{formatLongDate(m.meeting.meeting_date)}</span>
-                  <span className="font-mono text-sm tabular-nums text-ink-mute">
-                    {t.label === "Hold" ? "Hold" : t.label} · {Math.round(t.probability * 100)}%
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {upcoming.length > 0 && (
+        <section className="my-12">
+          <SectionLabel>Upcoming {year} FOMC meetings</SectionLabel>
+          <ul className="mt-4 divide-y divide-ink/10">
+            {upcoming.map((m) => {
+              const t = topOutcome(m);
+              if (!t) return null;
+              return (
+                <li key={m.meeting.id}>
+                  <Link
+                    href={`/meeting/${m.meeting.id}`}
+                    className="flex items-center justify-between py-3 text-ink hover:text-cut"
+                  >
+                    <span className="font-medium">{formatLongDate(m.meeting.meeting_date)}</span>
+                    <span className="font-mono text-sm tabular-nums text-ink-mute">
+                      {t.label === "Hold" ? "Hold" : t.label} · {Math.round(t.probability * 100)}%
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="my-10" aria-label="Advertisement">
         <AdSlot slot={AD_SLOTS.fed} format="auto" />

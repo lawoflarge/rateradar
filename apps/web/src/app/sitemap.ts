@@ -1,3 +1,4 @@
+import { screenshots } from "@/components/AppScreenshot";
 import type { MetadataRoute } from "next";
 import { getEcbProbabilities, getFedProbabilities } from "@/lib/data";
 import { TERMS } from "@/lib/glossary-terms";
@@ -21,7 +22,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/glossary`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE_URL}/scenarios`, lastModified: now, changeFrequency: "hourly", priority: 0.7 },
     {
+      url: `${BASE_URL}/percentage-point-calculator`,
+      lastModified: "2026-12-17",
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
       url: `${BASE_URL}/fed-rate-tracker-app`,
+      images: Object.keys(screenshots).map((id) => `${BASE_URL}/shots/${id}.webp`),
       lastModified: now,
       changeFrequency: "monthly",
       priority: 0.9,

@@ -5,11 +5,10 @@ import { useState } from "react";
 import { ImpliedRateCurve } from "@/components/ImpliedRateCurve";
 import { buildConditional } from "@/lib/scenario";
 import { CURRENT_POLICY_RATES } from "@/lib/policy-rates";
-import type { BankCode, MeetingProbabilities } from "@/lib/types";
+import type { MeetingProbabilities } from "@/lib/types";
 
 interface Props {
   fed: MeetingProbabilities[];
-  ecb: MeetingProbabilities[];
 }
 
 function formatMeeting(iso: string): string {
@@ -20,19 +19,12 @@ function formatMeeting(iso: string): string {
   });
 }
 
-export function ScenarioBuilder({ fed, ecb }: Props) {
-  const [bank, setBank] = useState<BankCode>("FED");
-  const [meetingId, setMeetingId] = useState<string>(fed[0]?.meeting.id ?? "");
+export function ScenarioBuilder({ fed: snapshots }: Props) {
+  const [meetingId, setMeetingId] = useState<string>(snapshots[0]?.meeting.id ?? "");
   const [outcomeId, setOutcomeId] = useState<string>(
-    fed[0]?.outcomes[0]?.id ?? "",
+    snapshots[0]?.outcomes[0]?.id ?? "",
   );
 
-  const snapshots = bank === "FED" ? fed : ecb;
-  const ecbAvailable = ecb.length > 0;
-
-  // Resolve the active selection defensively, falling back to the first
-  // meeting/outcome of the current bank if the stored id is stale (e.g. just
-  // after switching banks).
   const activeMeeting =
     snapshots.find((s) => s.meeting.id === meetingId) ?? snapshots[0];
   const activeOutcome =
@@ -44,15 +36,7 @@ export function ScenarioBuilder({ fed, ecb }: Props) {
       ? buildConditional(snapshots, activeMeeting.meeting.id, activeOutcome.id)
       : null;
 
-  const bankLabel = bank === "FED" ? "Federal Reserve" : "European Central Bank";
-
-  function selectBank(next: BankCode) {
-    if (next === "ECB" && !ecbAvailable) return;
-    setBank(next);
-    const list = next === "FED" ? fed : ecb;
-    setMeetingId(list[0]?.meeting.id ?? "");
-    setOutcomeId(list[0]?.outcomes[0]?.id ?? "");
-  }
+  const bankLabel = "Federal Reserve";
 
   function selectMeeting(id: string) {
     setMeetingId(id);
@@ -62,29 +46,6 @@ export function ScenarioBuilder({ fed, ecb }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Bank toggle */}
-      <div className="flex gap-2">
-        {(["FED", "ECB"] as BankCode[]).map((b) => {
-          const disabled = b === "ECB" && !ecbAvailable;
-          const active = b === bank;
-          return (
-            <button
-              key={b}
-              type="button"
-              disabled={disabled}
-              onClick={() => selectBank(b)}
-              className={`border px-3 py-1.5 font-mono text-xs uppercase tracking-wider transition-colors ${
-                active
-                  ? "border-cut text-cut"
-                  : "border-ink/15 text-ink-mute hover:border-cut/40 hover:text-ink"
-              } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
-            >
-              {b === "FED" ? "Fed" : "ECB"}
-            </button>
-          );
-        })}
-      </div>
-
       {snapshots.length === 0 ? (
         <p className="text-sm text-ink-mute">No meetings available for this bank yet.</p>
       ) : (
@@ -143,11 +104,11 @@ export function ScenarioBuilder({ fed, ecb }: Props) {
           {/* Baseline curve */}
           <div className="flex flex-col gap-2">
             <span className="font-mono text-[11px] uppercase tracking-wider text-ink-mute">
-              Baseline (today&apos;s market path)
+              Baseline (implied Fed path)
             </span>
             <ImpliedRateCurve
               snapshots={snapshots}
-              startingRate={CURRENT_POLICY_RATES[bank]}
+              startingRate={CURRENT_POLICY_RATES.FED}
               bankLabel={bankLabel}
             />
           </div>

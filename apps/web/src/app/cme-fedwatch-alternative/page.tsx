@@ -51,7 +51,7 @@ const ROWS: Row[] = [
     fedwatch:
       "Full contract-level detail, a long archive, and tools built around the futures curve.",
     rateradar:
-      "One contract per meeting. Simpler, and noisier when a meeting falls near a month end.",
+      "Uses the next month’s contract when that month has no meeting and a price is available. Otherwise it checks the meeting-month calculation for stability.",
     edge: "fedwatch",
   },
   {

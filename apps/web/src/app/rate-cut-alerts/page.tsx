@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppScreenshot } from "@/components/AppScreenshot";
 import { AppStoreBadge } from "@/components/AppStoreBadge";
 import { JsonLd } from "@/components/JsonLd";
 import { Rule } from "@/components/Rule";
@@ -23,8 +24,8 @@ export const metadata: Metadata = {
 
 const FAQ = [
   {
-    q: "How do I get an alert when the Fed cuts rates?",
-    a: "Install RateRadar on iPhone and allow notifications. Meeting reminders and rate shift alerts are both on by default, so you get a heads-up the evening before and the morning of every Fed and ECB decision, and a separate alert whenever the odds move sharply between refreshes.",
+    q: "How do I get reminders for a Fed decision?",
+    a: "Install RateRadar on iPhone and allow notifications. Meeting reminders and rate shift alerts are on by default. Rate shift alerts reflect changes in estimates and do not confirm an official decision.",
   },
   {
     q: "What counts as a sharp move?",
@@ -32,7 +33,7 @@ const FAQ = [
   },
   {
     q: "Will it wake me up for every small wiggle?",
-    a: "No. The probabilities are recomputed twice per business day, not tick by tick, and a move only counts if it clears your threshold. On a quiet week you may hear nothing between the two meeting reminders.",
+    a: "An alert can trigger when the leading outcome changes or its probability moves by your threshold. Background refresh and notification delivery depend on iOS.",
   },
   {
     q: "Do I need an account for alerts?",
@@ -48,7 +49,7 @@ const KINDS = [
   {
     label: "Meeting reminders",
     headline: "The evening before, and the morning of",
-    body: "Every scheduled Fed and ECB decision gets two reminders, and each one carries the current odds rather than just the date. You walk into the announcement knowing what was priced in going in.",
+    body: "With notifications allowed, RateRadar schedules reminders for upcoming decisions on the evening before and the morning of the meeting.",
   },
   {
     label: "Rate shift alerts",
@@ -115,16 +116,10 @@ export default function RateCutAlertsPage() {
       <Rule />
 
       <section className="my-12 grid gap-10 sm:grid-cols-[200px_1fr] sm:items-start">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/shots/04.webp"
-          alt="Alerts settings screen with meeting reminders and rate shift alerts, and a sharp move threshold set to 8 percentage points."
-          width={221}
-          height={480}
-          loading="eager"
-          decoding="async"
-          className="h-auto w-full max-w-[200px] rounded-lg border border-ink/10"
-        />
+        <figure className="mx-auto w-full max-w-[215px]">
+          <AppScreenshot id="04" sizes="215px" priority />
+          <figcaption className="mt-3 text-sm text-ink-mute">Example alert settings. Tap to enlarge.</figcaption>
+        </figure>
         <div>
           <SectionLabel>Two kinds</SectionLabel>
           <div className="mt-4 space-y-8">
@@ -153,12 +148,12 @@ export default function RateCutAlertsPage() {
           You decide what counts as news
         </h2>
         <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft">
-          The sharp move threshold is a number of percentage points, adjustable
-          between 5 and 25, and it starts at 8. Set it low and you hear about
-          most of the drift into a meeting. Set it high and you only hear when
-          something has genuinely repriced. Either way, the alert fires at most
-          once per meeting per refresh, and the app compares against the last
-          snapshot it actually saw, so nothing is double counted.
+          The threshold starts at 8 percentage points and can be set from 5 to 25.
+          If the leading outcome rises from 60% to 68%, that’s an 8-point change.
+          A different outcome moving into first place can also trigger an alert.{" "}
+          <Link href="/percentage-point-calculator" className="text-hold underline underline-offset-4">
+            Test two numbers in the percentage point calculator.
+          </Link>
         </p>
         <dl className="mt-8 grid gap-8 border-y border-ink/15 py-8 sm:grid-cols-3">
           <div>

@@ -5,7 +5,7 @@ import { AppStoreBadge } from "@/components/AppStoreBadge";
 export const metadata: Metadata = {
   title: "About RateRadar",
   description:
-    "RateRadar is a modern, mobile-first tracker for Fed and ECB rate decisions, with the historical probability charts every other tool is missing.",
+    "How RateRadar estimates Fed probabilities, displays ECB decision dates and helps you read historical changes on the web and iPhone.",
   alternates: { canonical: "/about" },
 };
 
@@ -26,34 +26,10 @@ export default function AboutPage() {
 
       <article>
         <p className="my-4 text-lg leading-relaxed text-ink-soft">
-          Retail traders and macro-curious investors rely on two disconnected
-          tools to read central-bank rate expectations:{" "}
-          <strong className="text-ink">CME FedWatch</strong> for the Fed and{" "}
-          <strong className="text-ink">ECB Watch</strong> for the ECB. Both have
-          the same four gaps:
-        </p>
-        <ul className="my-4 list-disc space-y-2 pl-6 text-lg leading-relaxed text-ink-soft">
-          <li>
-            <strong className="text-ink">No historical probability tracking.</strong>{" "}
-            You see today&apos;s odds but can&apos;t see how they moved last week.
-          </li>
-          <li>
-            <strong className="text-ink">Fragmented.</strong> No single product
-            covers Fed and ECB.
-          </li>
-          <li>
-            <strong className="text-ink">Dated UX.</strong> Dense tables, poor
-            mobile, no sharing.
-          </li>
-          <li>
-            <strong className="text-ink">No engagement loop.</strong> No alerts,
-            no widgets, no iOS app.
-          </li>
-        </ul>
-        <p className="my-4 text-lg leading-relaxed text-ink-soft">
-          RateRadar addresses all four. We combine Fed and ECB in one interface,
-          expose 60 days of historical probability charts, and make every
-          meeting snapshot shareable. The{" "}
+          A single estimate tells you little about the week that came before it.
+          RateRadar keeps up to 60 days of observations per Fed meeting. Pick a
+          decision, follow one outcome on the chart and compare the same outcome
+          at two dates. The{" "}
           <Link
             href="/fed-rate-tracker-app"
             className="text-cut hover:text-ink underline-offset-4 hover:underline"
@@ -71,36 +47,23 @@ export default function AboutPage() {
         </p>
 
         <h2 className="mt-12 mb-4 font-serif text-2xl font-medium text-ink">
-          How we stay honest
+          Where the numbers come from
         </h2>
         <p className="my-4 text-lg leading-relaxed text-ink-soft">
-          Every number you see is computed in-house from licensed-free futures
-          and OIS prices, using the{" "}
-          <Link
-            href="/methodology"
-            className="text-cut hover:text-ink underline-offset-4 hover:underline"
-          >
-            public CME methodology
-          </Link>
-          . We don&apos;t scrape CME or ECB Watch. Every snapshot is validated
-          against live data; divergences are logged and fixed.
+          RateRadar estimates Fed odds from 30-Day Fed Funds Futures. The ECB
+          view shows a calendar and a published deposit rate. The{" "}
+          <Link href="/methodology" className="text-hold underline underline-offset-4">
+            methodology
+          </Link>{" "}
+          explains which inputs go into the model, and when an estimate may be missing.
         </p>
 
         <h2 className="mt-12 mb-4 font-serif text-2xl font-medium text-ink">
           How we stay free
         </h2>
         <p className="my-4 text-lg leading-relaxed text-ink-soft">
-          Ads (Google AdSense / AdMob on iOS) and transparent broker affiliate
-          partnerships (see{" "}
-          <Link
-            href="/brokers"
-            className="text-cut hover:text-ink underline-offset-4 hover:underline"
-          >
-            /brokers
-          </Link>
-          ) cover the infrastructure costs. A Pro tier with custom alerts,
-          CSV/API export, and advanced conditional scenarios is planned for
-          later.
+          The iPhone app is free to download and includes advertising.
+          There is no subscription or in-app purchase.
         </p>
 
         <h2 className="mt-12 mb-4 font-serif text-2xl font-medium text-ink">
