@@ -17,17 +17,17 @@ const LINKS = [
 export function NavBar() {
   return (
     <nav className="sticky top-0 z-30 border-b border-ink/15 bg-cream/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
+      <div className="mx-auto flex max-w-5xl flex-col gap-1 px-5 pt-3 md:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:pt-0">
         <Link href="/" className="flex items-center gap-2">
           <BrandMark size="sm" />
           <span className="text-sm font-semibold tracking-tight text-ink">RateRadar</span>
         </Link>
-        <div className="flex flex-wrap items-center gap-5 text-sm text-ink-soft">
+        <div className="flex items-center gap-5 overflow-x-auto text-sm text-ink-soft">
           {LINKS.filter((l) => l.href !== "/").map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className="hover:text-cut transition-colors"
+              className="shrink-0 whitespace-nowrap py-3.5 outline-offset-[-2px] transition-colors hover:text-hold hover:underline"
             >
               {l.label}
             </Link>

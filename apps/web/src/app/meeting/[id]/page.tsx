@@ -12,7 +12,8 @@ import { SectionLabel } from "@/components/SectionLabel";
 import { ShareButtons } from "@/components/ShareButtons";
 import { AD_SLOTS } from "@/lib/ad-slots";
 import { getMeetingById, getMeetingContext, getMeetingHistory } from "@/lib/data";
-import { CURRENT_ECB_RATE_PCT } from "@/lib/policy-rates";
+import { POLICY_REFERENCES } from "@/lib/policy-rates";
+import { MOCK_FED_PROBABILITIES } from "@/lib/mock-data";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -38,7 +39,7 @@ function formatShortDate(iso: string): string {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const data = await getMeetingById(id);
-  if (!data) return { title: "Meeting not found" };
+  if (!data || MOCK_FED_PROBABILITIES.includes(data)) return { title: "Meeting not found" };
 
   const top = [...data.outcomes].sort((a, b) => b.probability - a.probability)[0];
   const bank = data.meeting.bank_code;
@@ -52,8 +53,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : `ECB rate decision ${date}: what to expect`;
   const description =
     bank === "FED"
-      ? `Market-implied odds for the FOMC ${date} decision: ${pct}% chance to ${action}. Live probabilities with 60 days of history.`
-      : `The ECB Governing Council meets on ${date}. Current Deposit Facility Rate ${CURRENT_ECB_RATE_PCT}; market-implied tracking with 60 days of history.`;
+      ? `Market-implied odds for the FOMC ${date} decision: ${pct}% chance to ${action}. Available estimates with up to 60 days of history.`
+      : `The ECB Governing Council meets on ${date}. Check the published deposit rate and meeting calendar.`;
 
   return {
     title,
@@ -62,13 +63,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title,
       description,
       type: "article",
-      images: [`/api/og/meeting/${id}`],
+      images: [bank === "FED" ? `/api/og/meeting/${id}` : "/api/og/default"],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [`/api/og/meeting/${id}`],
+      images: [bank === "FED" ? `/api/og/meeting/${id}` : "/api/og/default"],
     },
     alternates: {
       canonical: `/meeting/${id}`,
@@ -79,7 +80,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function MeetingPage({ params }: PageProps) {
   const { id } = await params;
   const data = await getMeetingById(id);
-  if (!data) notFound();
+  if (!data || MOCK_FED_PROBABILITIES.includes(data)) notFound();
 
   const [history, context] = await Promise.all([
     getMeetingHistory(id, 60),
@@ -91,23 +92,20 @@ export default async function MeetingPage({ params }: PageProps) {
   const question =
     bank === "FED"
       ? `Will the Fed cut rates on ${shortDate}?`
-      : `What will the ECB decide on ${shortDate}?`;
+      : `When is this ECB decision?`;
   const answer =
     bank === "FED"
       ? `Markets price a ${Math.round(top.probability * 100)}% chance the Fed will ${top.label === "Hold" ? "hold rates" : `move ${top.label}`} at the ${shortDate} FOMC meeting.`
-      : `The ECB Governing Council meets on ${shortDate}. The current Deposit Facility Rate is ${CURRENT_ECB_RATE_PCT}; forward odds are spot-anchored.`;
+      : `The ECB Governing Council meets on ${shortDate}. The ECB deposit rate was ${POLICY_REFERENCES.ECB.rate} in its ${POLICY_REFERENCES.ECB.date} decision. Forward probabilities are unavailable.`;
 
-  // Compute delta vs 30 days ago for the top outcome, if history available
+  // Find a dated baseline. A month of observations can have multiple runs per day.
   const topSeries = history.find((s) => s.delta_bps === top.delta_bps);
-  let deltaLabel: string | null = null;
-  if (topSeries && topSeries.series.length > 30) {
-    const then = topSeries.series[topSeries.series.length - 30];
-    const delta = top.probability - then.probability;
-    if (Math.abs(delta) > 0.01) {
-      const sign = delta >= 0 ? "+" : "";
-      deltaLabel = `${sign}${(delta * 100).toFixed(0)}pp vs 30d ago`;
-    }
-  }
+  const cutoff = Date.parse(data.snapshot_at) - 30 * 86400000;
+  const then = topSeries?.series.findLast((point) => Date.parse(point.snapshot_at) <= cutoff);
+  const delta = then && top.probability - then.probability;
+  const deltaLabel = then && delta && Math.abs(delta) > 0.01
+    ? `${delta > 0 ? "+" : ""}${(delta * 100).toFixed(0)} percentage points since ${then.snapshot_at.slice(0, 10)}`
+    : null;
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16">
@@ -115,8 +113,8 @@ export default async function MeetingPage({ params }: PageProps) {
         data={{
           "@context": "https://schema.org",
           "@type": "Article",
-          headline: `${bank} ${formatShortDate(data.meeting.meeting_date)} rate decision · market-implied probabilities`,
-          description: `Market-implied probabilities for the ${bank} ${formatShortDate(data.meeting.meeting_date)} rate decision, with 60 days of historical tracking.`,
+          headline: `${bank} ${formatShortDate(data.meeting.meeting_date)} rate decision`,
+          description: answer,
           author: { "@type": "Organization", name: "RateRadar" },
           publisher: { "@type": "Organization", name: "RateRadar" },
           mainEntityOfPage: `https://rateradar-web.vercel.app/meeting/${id}`,
@@ -181,64 +179,72 @@ export default async function MeetingPage({ params }: PageProps) {
 
       <Rule />
 
-      {/* Key facts: rule-separated, no cards */}
-      <section className="my-10 grid gap-8 border-y border-ink/15 py-8 sm:grid-cols-3">
-        <div>
-          <SectionLabel>Most likely</SectionLabel>
-          <div className="mt-2 font-serif text-2xl font-medium text-ink">
-            {top.label === "Hold" ? "Hold rates" : `Move ${top.label}`}
-          </div>
-        </div>
-        <div>
-          <SectionLabel>Probability</SectionLabel>
-          <div className="mt-2 font-serif text-2xl font-medium">
-            <span className="font-mono tabular-nums">
-              {(top.probability * 100).toFixed(1)}%
-            </span>
-          </div>
-          {deltaLabel && (
-            <div className="mt-1 font-mono text-xs tabular-nums text-ink-mute">
-              {deltaLabel}
+      {bank === "ECB" ? (
+        <section className="my-10 space-y-4">
+          <p className="max-w-2xl leading-relaxed">{answer}</p>
+          <a className="text-hold underline underline-offset-4" href={POLICY_REFERENCES.ECB.url}>Read the ECB decision</a>
+        </section>
+      ) : (
+        <>
+          {/* Key facts: rule-separated, no cards */}
+          <section className="my-10 grid gap-8 border-y border-ink/15 py-8 sm:grid-cols-3">
+            <div>
+              <SectionLabel>Most likely</SectionLabel>
+              <div className="mt-2 font-serif text-2xl font-medium text-ink">
+                {top.label === "Hold" ? "Hold rates" : `Move ${top.label}`}
+              </div>
             </div>
-          )}
-        </div>
-        <div>
-          <SectionLabel>Data source</SectionLabel>
-          <div className="mt-2 text-ink-soft">
-            Computed from{" "}
-            {bank === "FED" ? "Fed Funds Futures" : "€STR OIS quotes"}
-          </div>
-          <Link
-            href="/methodology"
-            className="mt-2 inline-block text-sm text-cut hover:text-ink underline-offset-4 hover:underline"
-          >
-            How we calculate →
-          </Link>
-        </div>
-      </section>
+            <div>
+              <SectionLabel>Probability</SectionLabel>
+              <div className="mt-2 font-serif text-2xl font-medium">
+                <span className="font-mono tabular-nums">
+                  {(top.probability * 100).toFixed(1)}%
+                </span>
+              </div>
+              {deltaLabel && (
+                <div className="mt-1 font-mono text-xs tabular-nums text-ink-mute">
+                  {deltaLabel}
+                </div>
+              )}
+            </div>
+            <div>
+              <SectionLabel>Data source</SectionLabel>
+              <div className="mt-2 text-ink-soft">
+                Fed Funds Futures
+              </div>
+              <Link
+                href="/methodology"
+                className="mt-2 inline-block text-sm text-cut hover:text-ink underline-offset-4 hover:underline"
+              >
+                How we calculate →
+              </Link>
+            </div>
+          </section>
 
-      <Rule tone="soft" />
+          <Rule tone="soft" />
 
-      {/* Path context: prior + next meeting */}
-      <section className="my-12">
-        <SectionLabel>Meeting context</SectionLabel>
-        <div className="mt-4">
-          <MeetingContext prior={context.prior} next={context.next} />
-        </div>
-      </section>
+          {/* Path context: prior + next meeting */}
+          <section className="my-12">
+            <SectionLabel>Meeting context</SectionLabel>
+            <div className="mt-4">
+              <MeetingContext prior={context.prior} next={context.next} />
+            </div>
+          </section>
 
-      <Rule tone="soft" />
+          <Rule tone="soft" />
 
-      {/* Full probability table + chart */}
-      <section className="my-12">
-        <SectionLabel>Full probability table</SectionLabel>
-        <h2 className="mt-2 mb-6 font-serif text-3xl font-medium text-ink">
-          Outcome distribution
-        </h2>
-        <ProbabilityTable data={data} history={history} showDetailLink={false} />
-      </section>
+          {/* Full probability table + chart */}
+          <section className="my-12">
+            <SectionLabel>Full probability table</SectionLabel>
+            <h2 className="mt-2 mb-6 font-serif text-3xl font-medium text-ink">
+              Outcome distribution
+            </h2>
+            <ProbabilityTable data={data} history={history} showDetailLink={false} />
+          </section>
 
-      <Rule tone="soft" />
+          <Rule tone="soft" />
+        </>
+      )}
 
       {/* Share */}
       <section className="my-12">
@@ -246,7 +252,7 @@ export default async function MeetingPage({ params }: PageProps) {
         <div className="mt-4">
           <ShareButtons
             meetingId={id}
-            title={`${bank} ${formatShortDate(data.meeting.meeting_date)} · ${Math.round(top.probability * 100)}% ${top.label === "Hold" ? "hold" : `move ${top.label}`}`}
+            title={bank === "ECB" ? `ECB decision on ${shortDate}` : `${bank} ${formatShortDate(data.meeting.meeting_date)} · ${Math.round(top.probability * 100)}% ${top.label === "Hold" ? "hold" : `move ${top.label}`}`}
           />
         </div>
       </section>

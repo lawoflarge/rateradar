@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 export const metadata: Metadata = {
   title: "Methodology · how RateRadar calculates probabilities",
   description:
-    "Transparent, step-by-step methodology for deriving market-implied probabilities of Fed and ECB rate decisions from futures and OIS prices.",
+    "How RateRadar estimates Fed rate odds using futures prices, tracks probability history and uses the ECB deposit rate as a reference.",
   alternates: { canonical: "/methodology" },
 };
 
@@ -17,9 +17,9 @@ export default function MethodologyPage() {
         data={{
           "@context": "https://schema.org",
           "@type": "Dataset",
-          name: "RateRadar Fed & ECB rate-decision probability history",
+          name: "RateRadar Fed rate-decision probability history",
           description:
-            "Historical time series of market-implied probabilities for Federal Reserve and European Central Bank interest-rate decisions, computed in-house from public futures/OIS prices and snapshotted at least twice per business day.",
+            "Historical time series of Federal Reserve rate estimates derived from market prices, with a separate ECB deposit rate reference.",
           creator: { "@type": "Organization", name: "RateRadar" },
           url: "https://rateradar-web.vercel.app/methodology",
           isAccessibleForFree: true,
@@ -40,11 +40,11 @@ export default function MethodologyPage() {
           1. What we&apos;re computing
         </h2>
         <p className="my-4 text-lg leading-relaxed text-ink-soft">
-          For each upcoming FOMC (Fed) and ECB Governing Council meeting, we
-          publish the market-implied probability of each possible rate outcome
-          (hold, ±25 bps, ±50 bps, and larger moves when priced). We also
-          publish conditional probabilities, an implied forward rate path, and
-          daily historical snapshots that form a time series.
+          For Federal Reserve meetings with suitable futures data, we estimate
+          the probability of each modeled outcome. One basis point equals
+          0.01 percentage points. A move of 25 basis points changes the rate
+          by a quarter of a percentage point. We keep snapshots so readers
+          can compare estimates over time.
         </p>
 
         <h2 className="mt-12 mb-4 font-serif text-2xl font-medium text-ink">
@@ -61,9 +61,10 @@ export default function MethodologyPage() {
             fallbacks include Stooq and FRED.
           </li>
           <li>
-            <strong className="text-ink">ECB:</strong> €STR OIS (Overnight Index
-            Swap) quotes by maturity. Derived implied rates are anchored to the
-            published €STR fixing.
+            <strong className="text-ink">ECB</strong> · The source is the published
+            deposit facility rate, with the euro short-term rate as a reference.
+            These are spot data. A flat reference through future meetings does
+            not tell us what markets expect the Governing Council to decide.
           </li>
           <li>
             <strong className="text-ink">Meeting calendars:</strong> sourced from{" "}
@@ -96,8 +97,10 @@ export default function MethodologyPage() {
 {`implied_monthly_average_rate = 100 − contract_price`}
         </pre>
         <p className="my-4 text-lg leading-relaxed text-ink-soft">
-          For a month with a single FOMC meeting on day <em>d</em> of <em>N</em>{" "}
-          days:
+          When the next month has no scheduled meeting and its contract is
+          available, we use that month’s implied average as the rate after
+          the decision. Otherwise we solve within the meeting month.
+          For a meeting on day <em>d</em> of <em>N</em> days, the model uses
         </p>
         <pre className="my-4 overflow-x-auto rounded-none border border-ink/15 bg-cream-soft p-4 font-mono text-sm text-ink">
 {`monthly_avg = (d/N) · r_before + ((N−d)/N) · r_after`}
@@ -163,16 +166,13 @@ p_hold = 1 − p_cut`}
         </p>
 
         <h2 className="mt-12 mb-4 font-serif text-2xl font-medium text-ink">
-          7. Known MVP limitations
+          7. Limits of the estimates
         </h2>
         <p className="my-4 text-lg leading-relaxed text-ink-soft">
-          The scaffold uses a single contract per meeting, which amplifies noise
-          when the meeting falls within 5 days of the month-end. A Phase 2
-          release will cross-anchor with adjacent contracts. See{" "}
-          <code className="rounded-none border border-ink/15 bg-cream-soft px-1 font-mono text-sm">
-            docs/METHODOLOGY.md §10
-          </code>{" "}
-          for details.
+          Near the end of a month, a small difference in the contract price can
+          dominate an estimate based on just a few remaining days. The pipeline
+          skips an unstable calculation or an implausible move. A missing
+          estimate leaves a gap. It does not mean a hold is certain.
         </p>
 
         <h2 className="mt-12 mb-4 font-serif text-2xl font-medium text-ink">

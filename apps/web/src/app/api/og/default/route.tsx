@@ -49,7 +49,7 @@ export function GET() {
             maxWidth: 980,
           }}
         >
-          Fed + ECB rate-decision probabilities
+          Fed odds and ECB meeting dates
         </div>
         <div style={{ fontSize: 36, marginTop: 28, color: INK_MUTE }}>
           See what is priced in before the meeting.

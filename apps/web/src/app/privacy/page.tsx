@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   },
 };
 
-const LAST_UPDATED = "2026-10-11";
+const LAST_UPDATED = "2026-12-17";
 
 export default function PrivacyPage() {
   return (
@@ -69,6 +69,15 @@ export default function PrivacyPage() {
             email, or any other identifier. RateRadar has no user accounts.
             Tokens are stored only for delivery and are rotated/revoked by iOS
             when you uninstall the app or disable notifications.
+          </li>
+          <li>
+            <strong className="text-ink">Website analytics.</strong> We use{" "}
+            <a href="https://vercel.com/docs/analytics/privacy-policy" className="text-hold underline underline-offset-4">
+              Vercel Web Analytics
+            </a>{" "}
+            to count visits, page views and App Store link clicks. Each click
+            event includes the page path and the link placement. We do not
+            send percentage calculator inputs to analytics.
           </li>
           <li>
             <strong className="text-ink">Standard request logs</strong>{" "}
@@ -157,7 +166,7 @@ export default function PrivacyPage() {
         <ul className="my-4 list-disc space-y-2 pl-6 text-lg leading-relaxed text-ink-soft">
           <li>
             <strong className="text-ink">Vercel</strong> hosts the website
-            and serverless functions. Sees standard HTTP request metadata.
+            and serverless functions and processes the website analytics described above.
           </li>
           <li>
             <strong className="text-ink">Supabase</strong> stores

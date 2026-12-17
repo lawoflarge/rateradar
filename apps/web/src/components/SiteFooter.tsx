@@ -9,7 +9,7 @@ import { AppStoreBadge } from "./AppStoreBadge";
 
 const SECTIONS: { title: string; links: { href: string; label: string }[] }[] = [
   {
-    title: "Live tracking",
+    title: "Policy meetings",
     links: [
       { href: "/fed", label: "Next Fed meeting" },
       { href: "/ecb", label: "Next ECB meeting" },
@@ -29,6 +29,7 @@ const SECTIONS: { title: string; links: { href: string; label: string }[] }[] = 
     title: "Reference",
     links: [
       { href: "/methodology", label: "Methodology" },
+      { href: "/percentage-point-calculator", label: "Percentage point calculator" },
       { href: "/glossary", label: "Glossary" },
       { href: "/about", label: "About" },
       { href: "/privacy", label: "Privacy" },
@@ -43,7 +44,7 @@ export function SiteFooter() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <p className="font-serif text-lg font-medium text-ink">
-              Track Fed and ECB odds on your iPhone
+              Check Fed odds and ECB dates on your iPhone
             </p>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-ink-soft">
               Free, no account, no in-app purchases. Requires iOS 17 or later.
@@ -75,10 +76,9 @@ export function SiteFooter() {
         </div>
 
         <p className="mt-10 border-t border-ink/10 pt-6 text-xs leading-relaxed text-ink-mute">
-          Probabilities are computed in house from 30 Day Fed Funds Futures and
-          euro short-term rate data, then refreshed twice per business day. They
-          describe what the market is pricing, not what a central bank will
-          decide. RateRadar is informational and is not financial advice.
+          RateRadar estimates Fed probabilities from 30-Day Fed Funds Futures.
+          The ECB view uses published rates. Check each timestamp before
+          comparing estimates. This information does not constitute financial advice.
         </p>
       </div>
       <p style={{ padding: "1rem 1.5rem", margin: 0, fontSize: "0.875rem" }}>

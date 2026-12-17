@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdSlot } from "@/components/AdSlot";
+import { AppScreenshot } from "@/components/AppScreenshot";
 import { AppStoreBadge } from "@/components/AppStoreBadge";
 import { ImpliedRateCurve } from "@/components/ImpliedRateCurve";
 import { MeetingCountdown } from "@/components/MeetingCountdown";
@@ -19,57 +20,38 @@ import { loadJsonSnapshotAt } from "@/lib/snapshots";
 import type { MeetingProbabilities, ProbabilitySeries } from "@/lib/types";
 
 const GEO_DEFINITION =
-  "RateRadar is a free iPhone app that tracks the U.S. federal funds rate and the market-implied probability of every upcoming Federal Reserve (FOMC) and European Central Bank rate decision. It computes its own odds from 30-Day Fed Funds Futures and €STR OIS data, never scraped, and keeps 60 days of probability history.";
+  "RateRadar is a free iPhone app for tracking Fed rate decisions. It estimates the probability of a cut, hold or hike from 30-Day Fed Funds Futures and shows up to 60 days of history per meeting.";
 
-/** The App Store posters, web-optimized. Alt text describes what is actually
-    on each screen, not what we wish it showed. */
 const SHOTS = [
-  {
-    src: "/shots/01.webp",
-    alt: "RateRadar dashboard on iPhone showing the next Federal Reserve decision and the current market-implied odds.",
-  },
-  {
-    src: "/shots/02.webp",
-    alt: "Outcome distribution screen asking whether the Fed will cut rates on December 9, 2026, with hold at 64 percent as the most likely outcome.",
-  },
-  {
-    src: "/shots/03.webp",
-    alt: "Per-meeting probability table for an FOMC meeting with a 60-day probability history chart underneath.",
-  },
-  {
-    src: "/shots/04.webp",
-    alt: "Alerts settings screen with meeting reminders and rate shift alerts, and a sharp move threshold set to 8 percentage points.",
-  },
-];
+  ["01", "Scan the dashboard"],
+  ["02", "See the distribution"],
+  ["04", "Choose an alert"],
+] as const;
 
 const FAQ_ITEMS = [
   {
-    q: "Is there a free app to track the Fed interest rate?",
-    a: "Yes. RateRadar is a free iPhone app that tracks the U.S. federal funds rate and the market-implied odds of every upcoming Federal Reserve decision. It shows whether markets expect a hold, cut, or hike, the most likely rate path, and 60 days of how those odds moved. No account is required.",
-  },
-  {
-    q: "Where does RateRadar get its rate data?",
-    a: "RateRadar computes its own probabilities in-house from 30-Day Fed Funds Futures and €STR OIS quotes, using the public CME step-function methodology. It never scrapes CME FedWatch or ECB Watch. Every number is derived from free market prices, and the full method is documented on the app's methodology page.",
+    q: "Where does RateRadar get its Fed estimates?",
+    a: "RateRadar estimates the odds of Fed decisions from 30-Day Fed Funds Futures prices. The methodology page explains the model and its assumptions.",
   },
   {
     q: "When is the next FOMC meeting?",
-    a: "The FOMC is the Federal Reserve committee that sets U.S. interest rates, and it meets eight times a year. RateRadar always shows the next scheduled meeting with a live countdown, the market-implied probability of a hold, cut, or hike, and the current policy rate, so you never have to look up the calendar.",
+    a: "The Federal Open Market Committee sets the federal funds target range. The Federal Reserve calendar lists its eight scheduled meetings each year. RateRadar shows upcoming meetings with available estimates.",
   },
   {
     q: "Does RateRadar track the European Central Bank too?",
-    a: "Yes. Alongside the Federal Reserve, RateRadar tracks market-implied probabilities for every upcoming European Central Bank rate decision. It shows the ECB's most likely path, the implied forward rate curve, and a side-by-side Fed-versus-ECB divergence view, so you can see where the two central banks are expected to move apart.",
+    a: "RateRadar includes the European Central Bank calendar and its deposit rate. RateRadar does not have a forward pricing source for ECB decisions.",
   },
   {
     q: "What does market-implied probability mean?",
-    a: "A market-implied probability is the chance of a rate outcome inferred from the prices traders pay for interest-rate futures, not a forecast or opinion. RateRadar derives these odds from Fed Funds Futures and €STR OIS using the published CME method, then tracks how they shift daily into each meeting. It is not financial advice.",
+    a: "A market-implied probability is an estimate inferred from traded prices. It depends on how the model interprets those prices. The estimate can change before the committee meets.",
   },
   {
-    q: "Can I see how rate expectations changed over time?",
-    a: "Yes. Historical tracking is RateRadar's core feature. It saves the probability of each outcome daily and keeps 60 days of history per meeting, so you can see how the odds of a cut, hold, or hike shifted week by week, not just today's snapshot. Sharp-move alerts flag big changes.",
+    q: "Can I see how expectations changed over time?",
+    a: "Yes. Open a Fed meeting with saved observations to see how estimates moved between snapshots. The app displays up to 60 days of history.",
   },
   {
-    q: "Is RateRadar free, and does it have in-app purchases?",
-    a: "RateRadar is free to download and has no in-app purchases and no subscription. There is nothing to unlock and no account to create. The app carries advertising, which is what pays for the data pipeline and hosting.",
+    q: "Is there a free app to track Fed rate decisions?",
+    a: "Yes. The RateRadar iPhone app is free with ads. You can use it without an account, subscription or in-app purchase.",
   },
 ];
 
@@ -84,14 +66,14 @@ const faqPageLd = {
 };
 
 export const metadata: Metadata = {
-  title: "Fed and ECB rate decision probabilities, with 60 days of history",
+  title: "Fed rate cut odds, probability history and ECB meetings",
   description:
-    "Live market-implied odds of a Fed or ECB cut, hold, or hike at every upcoming meeting, plus 60 days of history. Free iPhone app, no account needed.",
+    "Follow Fed cut, hold and hike estimates when available. Read up to 60 days of probability history, compare changes and check ECB meeting dates.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "RateRadar · Fed + ECB rate-decision probabilities",
+    title: "RateRadar · Fed odds and ECB meetings",
     description:
-      "See what is priced in before the meeting. Fed and ECB probabilities with historical tracking.",
+      "Follow a Fed decision over time and see how to compare two probability snapshots.",
     type: "website",
   },
 };
@@ -109,114 +91,85 @@ async function prefetchHistory(
   return out;
 }
 
-function soonestMeeting(
-  fed: MeetingProbabilities[],
-  ecb: MeetingProbabilities[],
-): MeetingProbabilities | null {
-  const all = [...fed, ...ecb];
-  if (all.length === 0) return null;
-  return all.reduce((earliest, cur) =>
-    cur.meeting.meeting_date < earliest.meeting.meeting_date ? cur : earliest,
-  );
-}
-
 export default async function Home() {
   const [fed, ecb] = await Promise.all([
     getFedProbabilities(),
     getEcbProbabilities(),
   ]);
 
-  const [fedHistory, ecbHistory, fedSnapshotMeta] = await Promise.all([
+  const [fedHistory, fedSnapshotMeta] = await Promise.all([
     prefetchHistory(fed, 3),
-    prefetchHistory(ecb, 3),
     loadJsonSnapshotAt("FED"),
   ]);
-
-  const next = soonestMeeting(fed, ecb);
+  const next = fed[0];
   const nextTop = next
     ? [...next.outcomes].sort((a, b) => b.probability - a.probability)[0]
     : null;
 
-  const methodologyVersion = fedSnapshotMeta?.version ?? "1.0.0";
-  const latestSnapshotAt =
-    fedSnapshotMeta?.at ?? next?.snapshot_at ?? fed[0]?.snapshot_at ?? null;
-  const dataSource: "supabase" | "json" | "mock" = fedSnapshotMeta
-    ? "json"
-    : fed.length > 0
-      ? "supabase"
-      : "mock";
-
   return (
-    <main className="mx-auto max-w-5xl px-6 py-16">
+    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-6 sm:py-16">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqPageLd) }}
       />
-      <header className="mb-16">
-        <SectionLabel>Market-implied odds, Fed and ECB</SectionLabel>
-        <h1 className="mt-4 max-w-3xl font-serif text-5xl font-medium leading-[1.05] tracking-tight text-ink sm:text-6xl">
-          Fed and ECB rate decision probabilities
-        </h1>
-        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-          See whether a cut, hold, or hike is priced into the next FOMC and ECB
-          meeting, and how those odds moved over the past 60 days. Free on
-          iPhone, and live on this page.
-        </p>
-        <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <AppStoreBadge slug="hero" priority />
-          <span className="text-sm text-ink-mute">
-            Free, no account, no in-app purchases. iOS 17 or later.
-          </span>
+      <header className="mb-10 grid items-center gap-8 md:grid-cols-[1fr_255px] md:gap-12 lg:gap-20">
+        <div>
+          <SectionLabel>Federal Reserve · Rate tracker</SectionLabel>
+          <h1 className="mt-4 font-serif text-[clamp(2.5rem,6vw,4.5rem)] font-medium leading-[1.03] tracking-tight">
+            Fed rate odds, <span className="italic text-hold">day by day.</span>
+          </h1>
+          <p data-geo-definition className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">
+            {GEO_DEFINITION}
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <AppStoreBadge slug="hero" priority />
+            <span className="text-sm text-ink-mute">
+              Free with ads. No account. iOS 17 or later.
+            </span>
+          </div>
+          <p className="mt-7 max-w-xl border-l-2 border-cut pl-4 leading-relaxed">
+            From 40% to 48% is <strong>8 percentage points</strong> and a 20% relative increase.{" "}
+            <Link href="/percentage-point-calculator" className="text-hold underline underline-offset-4">
+              Try the calculator
+            </Link>
+          </p>
         </div>
-        <p
-          data-geo-definition
-          className="mt-7 max-w-2xl text-base leading-relaxed text-ink-soft"
-        >
-          {GEO_DEFINITION}
-        </p>
-        <div className="mt-6">
-          <MethodologyBadge
-            version={methodologyVersion}
-            snapshotAt={latestSnapshotAt}
-            source={dataSource}
-          />
-        </div>
+        <figure className="mx-auto w-[min(63vw,240px)]">
+          <div className="relative isolate">
+            <div aria-hidden="true" className="absolute inset-0 -z-10 -rotate-6 rounded-lg bg-cut-soft" />
+            <AppScreenshot id="03" sizes="(max-width: 380px) 63vw, 240px" priority />
+          </div>
+          <figcaption className="mt-5 text-center text-sm text-ink-mute">
+            June 2026 example · Tap to enlarge
+          </figcaption>
+        </figure>
       </header>
 
       <Rule />
 
       <section className="my-12" aria-labelledby="app-heading">
-        <SectionLabel>The app</SectionLabel>
+        <SectionLabel>Inside the iPhone app</SectionLabel>
         <h2
           id="app-heading"
           className="mt-2 font-serif text-3xl font-medium leading-tight tracking-tight text-ink"
         >
-          What the iPhone app shows you
+          Follow a decision from snapshot to snapshot
         </h2>
         <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">
-          The same probabilities you see below, on your home screen, with the
-          history chart and alerts that this page cannot give you.
+          These are historical app examples from 2026. Tap any image for a closer look.
         </p>
-        <ul className="mt-8 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-          {SHOTS.map((s, i) => (
-            <li key={s.src}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={s.src}
-                alt={s.alt}
-                width={221}
-                height={480}
-                loading={i === 0 ? "eager" : "lazy"}
-                decoding="async"
-                className="h-auto w-full rounded-lg border border-ink/10"
-              />
+        <ul className="mt-8 flex snap-x gap-5 overflow-x-auto px-2 pb-5 pt-2 md:justify-center md:gap-8">
+          {SHOTS.map(([id, caption]) => (
+            <li key={id} className="w-[min(65vw,230px)] shrink-0 snap-start md:w-[29%] md:max-w-[250px]">
+              <AppScreenshot id={id} sizes="(max-width: 354px) 65vw, 250px" />
+              <p className="mt-4 font-serif text-lg">{caption}</p>
             </li>
           ))}
         </ul>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
           <AppStoreBadge slug="screenshots" />
           <p className="max-w-md text-sm leading-relaxed text-ink-mute">
-            More on the app:{" "}
+            Explore{" "}
             <Link
               href="/fed-rate-tracker-app"
               className="text-cut underline-offset-4 hover:text-ink hover:underline"
@@ -246,11 +199,11 @@ export default async function Home() {
 
       {next && nextTop && (
         <section className="my-12">
-          <SectionLabel>Next decision</SectionLabel>
+          <SectionLabel>Fed · next available estimate</SectionLabel>
           <div className="mt-4 grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
             <div>
               <div className="text-sm uppercase tracking-wider text-cut">
-                {next.meeting.bank_code === "FED" ? "Federal Reserve" : "European Central Bank"}{" "}
+                Federal Reserve{" "}
                 ·{" "}
                 {new Date(next.meeting.meeting_date + "T00:00:00").toLocaleDateString(
                   "en-US",
@@ -261,57 +214,54 @@ export default async function Home() {
                 {nextTop.label === "Hold" ? "Hold rates" : `Move ${nextTop.label}`}
               </h2>
               <p className="mt-2 text-ink-soft">
-                Current policy rate{" "}
-                <span className="font-mono tabular-nums">
-                  {CURRENT_POLICY_RATES[next.meeting.bank_code]}%
-                </span>
-                . Market puts{" "}
+                Estimated probability of this outcome{" "}
                 <span className="font-mono tabular-nums font-semibold text-ink">
                   {(nextTop.probability * 100).toFixed(0)}%
-                </span>{" "}
-                on this outcome.
+                </span>.
               </p>
             </div>
-            <MeetingCountdown meetingDate={next.meeting.meeting_date} />
+            <div className="space-y-2">
+              <MeetingCountdown meetingDate={next.meeting.meeting_date} />
+              {fedSnapshotMeta?.version && <MethodologyBadge version={fedSnapshotMeta.version} snapshotAt={next.snapshot_at} />}
+            </div>
           </div>
         </section>
       )}
 
-      <Rule tone="soft" />
-
-      <section className="my-12">
-        <SectionLabel>Most likely path · cumulative</SectionLabel>
-        <div className="mt-4 grid gap-8 lg:grid-cols-2">
-          {fed.length > 0 && <MostLikelyPath snapshots={fed} label="Fed path" />}
-          {ecb.length > 0 && <MostLikelyPath snapshots={ecb} label="ECB path" />}
-        </div>
+      <section className="my-10 border-y border-rule-soft py-7">
+        {!next && (
+          <p className="mb-3">
+            No upcoming Fed estimates are available. Check the{" "}
+            <a className="underline underline-offset-4" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">
+              official FOMC calendar
+            </a>{" "}
+            for decision dates.
+          </p>
+        )}
+        <p>
+          <Link href="/ecb" className="text-hold underline underline-offset-4">ECB meeting calendar</Link>
+          {ecb[0] && ` · ${new Date(ecb[0].meeting.meeting_date + "T00:00:00").toLocaleDateString("en-US", { dateStyle: "long" })}`}
+          {" "}· Forward odds are unavailable for the euro area.
+        </p>
       </section>
-
-      <Rule tone="soft" />
 
       <section className="my-10" aria-label="Sponsored">
         <AdSlot slot="4397253039" format="auto" />
       </section>
 
-      <section className="my-12">
-        <SectionLabel>Implied rate curves</SectionLabel>
-        <div className="mt-4 grid gap-8 lg:grid-cols-2">
-          {fed.length > 0 && (
+      {fed.length > 0 && (
+        <section className="my-12">
+          <SectionLabel>Fed rate path and implied curve</SectionLabel>
+          <div className="mt-4 grid gap-8 lg:grid-cols-2">
+            <MostLikelyPath snapshots={fed} label="Fed path" />
             <ImpliedRateCurve
               snapshots={fed}
               startingRate={CURRENT_POLICY_RATES.FED}
               bankLabel="Federal Reserve"
             />
-          )}
-          {ecb.length > 0 && (
-            <ImpliedRateCurve
-              snapshots={ecb}
-              startingRate={CURRENT_POLICY_RATES.ECB}
-              bankLabel="European Central Bank"
-            />
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {fed.length > 0 && (
         <>
@@ -329,30 +279,6 @@ export default async function Home() {
             </div>
           </section>
         </>
-      )}
-
-      {ecb.length > 0 && (
-        <>
-          <Rule tone="soft" />
-          <section className="my-12">
-            <SectionLabel>Per-meeting probabilities · ECB</SectionLabel>
-            <div className="mt-6 space-y-12">
-              {ecb.slice(0, 3).map((s) => (
-                <ProbabilityTable
-                  key={s.meeting.id}
-                  data={s}
-                  history={ecbHistory[s.meeting.id]}
-                />
-              ))}
-            </div>
-          </section>
-        </>
-      )}
-
-      {fed.length === 0 && ecb.length === 0 && (
-        <p className="my-12 text-ink-mute">
-          No upcoming meetings found. Check back soon.
-        </p>
       )}
 
       <Rule tone="soft" />
@@ -387,8 +313,8 @@ export default async function Home() {
 
       <footer className="mt-12 pt-8 text-sm text-ink-mute">
         <p>
-          Data computed in-house from Fed Funds Futures (Yahoo Finance) and €STR OIS
-          quotes using the public CME methodology. Not financial advice.
+          RateRadar estimates Fed probabilities from futures prices. ECB coverage uses published rates.
+          This page is for information only.
         </p>
         <p className="mt-3 text-xs">
           Built by{" "}
