@@ -138,6 +138,7 @@ struct ProbabilityTableView: View {
             .overlay(Rectangle().stroke(RR.ink.opacity(0.15), lineWidth: 1))
         }
         .buttonStyle(.plain)
+        .modifier(CancelReviewOnInteraction())
     }
 
     // MARK: Table

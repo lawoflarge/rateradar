@@ -9,7 +9,6 @@ struct MeetingDetailView: View {
     @Environment(AppDataStore.self) private var store
     @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.requestReview) private var requestReview
 
     @State private var history: [ProbabilitySeries] = []
     @State private var attemptedLoad = false
@@ -39,13 +38,6 @@ struct MeetingDetailView: View {
                 history = series
             }
             attemptedLoad = true
-        }
-        .task(id: meetingId) {
-            guard !Config.offlinePreview else { return }
-            do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
-            guard !Task.isCancelled, snapshot != nil else { return }
-            ReviewPrompt.recordMeetingViewed()
-            ReviewPrompt.maybeRequest(requestReview)
         }
     }
 

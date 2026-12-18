@@ -1,5 +1,6 @@
 import SwiftUI
 import CrossPromotionUI
+import StoreReviewSupport
 
 /// Full text port of apps/web/src/app/about/page.tsx (mobile rendering).
 /// Static editorial page: serif H1/H2s, lg body copy, amber inline links
@@ -107,6 +108,14 @@ struct AboutView: View {
         Group {
             h2("Source code")
             paragraph(plain("RateRadar is developed openly at ") + cutLink("github.com/lawoflarge/rateradar", "https://github.com/lawoflarge/rateradar") + plain(". Feedback and bug reports welcome via GitHub issues."))
+            if let url = writeReviewURL(appID: 6768628917) {
+                let title = String(localized: "writeReview", defaultValue: "Write an App Store review", table: "Promotions")
+                Link(title, destination: url)
+                    .font(.rrSans(18))
+                    .foregroundStyle(RR.cutDeep)
+                    .frame(minHeight: 44)
+                    .padding(.top, 8)
+            }
         }
     }
 

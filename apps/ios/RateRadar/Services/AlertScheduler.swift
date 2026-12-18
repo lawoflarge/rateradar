@@ -10,6 +10,7 @@ import Observation
 final class DeepLinkCenter {
     static let shared = DeepLinkCenter()
     var pendingMeetingId: String?
+    var foregroundNoticeID: UUID?
     private init() {}
 }
 

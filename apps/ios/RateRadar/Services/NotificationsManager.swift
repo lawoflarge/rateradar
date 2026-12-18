@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        Task { @MainActor in DeepLinkCenter.shared.foregroundNoticeID = UUID() }
         completionHandler([.banner, .list, .badge])
     }
 }

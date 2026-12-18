@@ -25,7 +25,6 @@ struct RateRadarApp: App {
             .task {
                 if !Config.offlinePreview {
                     UIApplication.shared.isIdleTimerDisabled = true
-                    ReviewPrompt.recordLaunch()
                 }
                 await store.resume()
             }

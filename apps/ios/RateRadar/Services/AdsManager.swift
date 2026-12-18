@@ -44,6 +44,12 @@ final class AdsManager {
     }
 
     var checkingConsent: Bool { consent == .checking }
+    fileprivate var presentingBannerID: ObjectIdentifier?
+    var blocksReview: Bool { consent == .pending || checkingConsent || presentingBannerID != nil }
+
+    fileprivate func clearBannerPresentation(_ banner: BannerView) {
+        if presentingBannerID == ObjectIdentifier(banner) { presentingBannerID = nil }
+    }
 
     fileprivate var sdkReady: Bool {
         !Config.offlinePreview && consent == .allowed && sdk == .started
@@ -175,16 +181,18 @@ final class AdsManager {
 
     /// Qualifying events: navigation to meeting detail or compare
     /// (web NativeNavBridge → App.tsx onQualifyingEvent parity).
-    func onQualifyingEvent() {
+    func onQualifyingEvent() -> Bool {
         policyState.count += 1
-        guard sdkReady else { return }
+        guard sdkReady else { return false }
         let nowMs = Date().timeIntervalSince1970 * 1000
         if InterstitialPolicy.shouldShow(policyState, nowMs: nowMs),
            let ad = interstitial, let root = Self.rootViewController() {
             ad.present(from: root)
+            return true
         } else if interstitial == nil {
             Task { await preloadInterstitial() }
         }
+        return false
     }
 
     fileprivate func interstitialDismissed(_ ad: FullScreenPresentingAd) {
@@ -276,6 +284,7 @@ private struct BannerAdView: UIViewRepresentable {
     func updateUIView(_ uiView: BannerView, context: Context) {}
 
     static func dismantleUIView(_ uiView: BannerView, coordinator: Coordinator) {
+        AdsManager.shared.clearBannerPresentation(uiView)
         uiView.delegate = nil
         uiView.rootViewController = nil
     }
@@ -299,6 +308,15 @@ private struct BannerAdView: UIViewRepresentable {
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
             guard canLoad(bannerView) else { return }
             height = bannerView.adSize.size.height
+        }
+
+        func bannerViewWillPresentScreen(_ bannerView: BannerView) {
+            guard bannerView.delegate === self else { return }
+            AdsManager.shared.presentingBannerID = ObjectIdentifier(bannerView)
+        }
+
+        func bannerViewDidDismissScreen(_ bannerView: BannerView) {
+            AdsManager.shared.clearBannerPresentation(bannerView)
         }
 
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
