@@ -33,6 +33,12 @@ export default function PercentagePointPage() {
         The starting numbers are examples. Results are rounded to one decimal place.
         Your inputs stay on this page.
       </p>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-l-2 border-cut pl-4">
+        <p className="max-w-xs text-sm leading-relaxed">
+          Use a point difference as your threshold for changes in Fed estimates on iPhone.
+        </p>
+        <AppStoreBadge slug="points-example" />
+      </div>
       <section className="my-12 grid items-start gap-8 sm:grid-cols-[1fr_200px]">
         <div>
           <h2 className="font-serif text-3xl leading-tight tracking-tight">
@@ -67,12 +73,11 @@ export default function PercentagePointPage() {
             use percentage points for changes in the leading outcome. A change
             of leader can also trigger an alert.
           </p>
-          <div className="mt-6"><AppStoreBadge slug="points-example" /></div>
         </div>
         <figure className="mx-auto w-full max-w-[200px]">
-          <AppScreenshot id="03" sizes="200px" />
+          <AppScreenshot id="02" sizes="200px" />
           <figcaption className="mt-3 text-sm text-ink-mute">
-            June 2026 example. Open the screenshot to read the history chart.
+            Version 1.4 preview. The alert threshold is set to eight percentage points.
           </figcaption>
         </figure>
       </section>

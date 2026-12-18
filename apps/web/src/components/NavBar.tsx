@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { BrandMark } from "./BrandMark";
 
 const LINKS = [
@@ -6,6 +9,7 @@ const LINKS = [
   { href: "/fed", label: "Fed" },
   { href: "/ecb", label: "ECB" },
   { href: "/compare", label: "Fed vs ECB" },
+  { href: "/2027-rate-decision-calendar", label: "2027 calendar" },
   { href: "/scenarios", label: "Scenarios" },
   { href: "/methodology", label: "Methodology" },
   { href: "/glossary", label: "Glossary" },
@@ -15,23 +19,49 @@ const LINKS = [
 ];
 
 export function NavBar() {
+  const pathname = usePathname();
   return (
-    <nav className="sticky top-0 z-30 border-b border-ink/15 bg-cream/95 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl flex-col gap-1 px-5 pt-3 md:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:pt-0">
-        <Link href="/" className="flex items-center gap-2">
+    <nav aria-label="Main" className="sticky top-0 z-30 border-b border-ink/15 bg-cream/95 backdrop-blur">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+        <Link aria-label="RateRadar home" href="/" className="flex min-h-12 items-center gap-2">
           <BrandMark size="sm" />
           <span className="text-sm font-semibold tracking-tight text-ink">RateRadar</span>
         </Link>
-        <div className="flex items-center gap-5 overflow-x-auto text-sm text-ink-soft">
-          {LINKS.filter((l) => l.href !== "/").map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="shrink-0 whitespace-nowrap py-3.5 outline-offset-[-2px] transition-colors hover:text-hold hover:underline"
-            >
-              {l.label}
+        <div className="hidden items-center gap-5 text-sm text-ink-soft lg:flex">
+          {LINKS.filter((link) => link.href !== "/").map((link) => (
+            <Link key={link.href} href={link.href}
+              className="whitespace-nowrap py-3.5 outline-offset-[-2px] hover:text-hold hover:underline">
+              {link.label}
             </Link>
           ))}
+        </div>
+        <div className="flex items-center gap-4 text-sm lg:hidden">
+          <Link className="py-3 font-medium text-hold underline underline-offset-4" href="/2027-rate-decision-calendar">
+            Calendar
+          </Link>
+          <details
+            key={pathname}
+            className="group"
+            onKeyDown={(event) => {
+              if (event.key !== "Escape" || !event.currentTarget.open) return;
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }}
+          >
+            <summary className="flex min-h-12 min-w-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+              Menu
+              <span aria-hidden="true" className="text-lg group-open:rotate-45">+</span>
+            </summary>
+            <div className="absolute inset-x-0 top-full max-h-[75dvh] overflow-y-auto border-y border-ink/15 bg-cream shadow-lg">
+              <div className="mx-auto grid max-w-xl grid-cols-2 gap-x-4 px-5 py-3">
+                {LINKS.map((link) => (
+                  <a key={link.href} href={link.href} className="flex min-h-12 items-center border-b border-ink/10 py-2 hover:underline">
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </details>
         </div>
       </div>
     </nav>

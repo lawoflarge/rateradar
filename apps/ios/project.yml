@@ -49,6 +49,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.lawoflarge.rateradar
         TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: RateEmerald
         SWIFT_EMIT_LOC_STRINGS: YES
         # Info.plist is hand-maintained — XcodeGen must not regenerate it.
         INFOPLIST_FILE: RateRadar/Resources/Info.plist

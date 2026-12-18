@@ -1,8 +1,10 @@
 export const screenshots = {
-  "01": "June 2026 RateRadar dashboard showing the June 17 Fed meeting.",
-  "02": "Historical illustration of a forecast before the December 9, 2026 Fed decision showing a 64% chance of holding rates.",
-  "03": "June 17, 2026 Fed meeting example with the probability table above a chart of past snapshots.",
-  "04": "Meeting reminders and rate shift alerts with an eight percentage point threshold.",
+  "01": "RateRadar showing the next Fed and ECB decisions and Berlin announcement times.",
+  "02": "Meeting reminders and a Fed shift alert threshold of eight percentage points.",
+  "03": "Published Fed target range and ECB deposit rate with their respective decision dates.",
+  "04": "The Fed decision calendar showing the earlier Berlin announcement time in March.",
+  "05": "The ECB deposit rate, effective date and calendar of upcoming decisions.",
+  "06": "The in-app glossary explaining basis points, the FOMC and the federal funds target range.",
 };
 
 export function AppScreenshot({
@@ -27,8 +29,8 @@ export function AppScreenshot({
         src={`${src}-560.webp`}
         srcSet={`${src}-560.webp 560w, ${src}-840.webp 840w`}
         sizes={sizes}
-        width={1290}
-        height={2796}
+        width={1320}
+        height={2868}
         alt={screenshots[id]}
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : "auto"}
