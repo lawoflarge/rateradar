@@ -20,7 +20,7 @@ struct AlertsView: View {
                     .font(.rrSerif(48, weight: .medium))
                     .tracking(-0.5)
                     .foregroundStyle(RR.ink)
-                Text("A heads up before every Fed and ECB decision, and when the odds move sharply. Delivered on your device, refreshed on our after session cadence.")
+                Text("Get reminders for scheduled Fed and ECB decisions. Fed estimates are checked when iOS allows a background refresh.")
                     .font(.rrSans(18))
                     .lineSpacing(7)
                     .foregroundStyle(RR.inkSoft)
@@ -31,7 +31,7 @@ struct AlertsView: View {
 
                 toggleRow(
                     title: "Meeting reminders",
-                    subtitle: "The evening before and the morning of each Fed and ECB decision, with the current odds.",
+                    subtitle: "At 18:00 the evening before and 08:00 on decision day, Berlin time.",
                     isOn: $prefs.meetingRemindersEnabled
                 )
                 .padding(.top, 32)
@@ -40,7 +40,7 @@ struct AlertsView: View {
                     .padding(.top, 32)
 
                 toggleRow(
-                    title: "Rate shift alerts",
+                    title: "Fed shift alerts",
                     subtitle: "When the leading outcome flips or moves past your threshold since you last checked.",
                     isOn: $prefs.rateShiftEnabled
                 )
@@ -59,7 +59,7 @@ struct AlertsView: View {
                         .padding(.top, 32)
                 }
 
-                Text("Local notifications can only refresh while the app runs or when iOS grants a background check, so alerts follow the same after session cadence as the data. Not financial advice.")
+                Text("Scheduled reminders use the calendar. Shift alerts require fresh Fed estimates and an iOS background refresh, so they may arrive late or be unavailable. For information only.")
                     .font(.rrSans(14))
                     .lineSpacing(6)
                     .foregroundStyle(RR.inkMute)
@@ -91,6 +91,7 @@ struct AlertsView: View {
             }
             Spacer(minLength: 8)
             Toggle("", isOn: isOn)
+                .disabled(Config.offlinePreview)
                 .labelsHidden()
                 .tint(RR.cut)
                 // labelsHidden leaves VoiceOver with an unnamed switch.
@@ -110,6 +111,7 @@ struct AlertsView: View {
                     .foregroundStyle(RR.ink)
             }
             Stepper("", value: $prefs.thresholdPP, in: 5...25, step: 1)
+                .disabled(Config.offlinePreview)
                 .labelsHidden()
                 .accessibilityLabel("Sharp move threshold")
                 .accessibilityValue("\(Int(prefs.thresholdPP)) percentage points")
@@ -146,13 +148,14 @@ struct AlertsView: View {
     // MARK: - Behavior
 
     private func handleToggle(_ turnedOn: Bool) {
+        guard !Config.offlinePreview else { return }
         Task {
             if turnedOn {
                 let granted = await AlertScheduler.requestAuthorization()
                 if !granted { permissionDenied = true }
             }
             await refreshPermissionState()
-            await AlertScheduler.rescheduleMeetingReminders(meetings: store.all)
+            await AlertScheduler.rescheduleMeetingReminders()
             AlertScheduler.recordSnapshots(meetings: store.all)
             AlertScheduler.scheduleBackgroundRefresh()
         }

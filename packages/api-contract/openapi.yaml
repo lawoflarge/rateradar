@@ -3,14 +3,15 @@ info:
   title: RateRadar API
   version: 0.1.0
   description: |
-    Public API serving Fed + ECB rate-decision probabilities and history.
-    Consumed by both the Next.js web app and native iOS app.
+    This design includes planned routes. For active endpoints see apps/web/src/app/api.
+    Only the Fed path can supply current estimates. ECB results are calendar-only.
+    Current estimates require a dated quote and all five outcomes.
 servers:
   - url: https://{host}/api
     variables:
       host:
-        default: rateradar.vercel.app
-        description: Initial production domain (custom domain planned post-launch)
+        default: rateradar-web.vercel.app
+        description: RateRadar web host
 paths:
   /banks:
     get:
@@ -201,15 +202,18 @@ components:
 
     MeetingProbabilities:
       type: object
-      required: [meeting, outcomes]
+      required: [meeting, outcomes, snapshot_at, source_date]
       properties:
         meeting:
           $ref: "#/components/schemas/Meeting"
         outcomes:
           type: array
+          minItems: 5
+          maxItems: 5
           items:
             $ref: "#/components/schemas/Outcome"
         snapshot_at: { type: string, format: date-time }
+        source_date: { type: string, format: date, description: New York trading session }
 
     ProbabilityPoint:
       type: object

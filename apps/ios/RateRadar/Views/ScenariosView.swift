@@ -1,22 +1,13 @@
 import SwiftUI
 
-/// Port of apps/web/src/app/scenarios/page.tsx — conditional what-if rate
-/// paths. The builder below ports components/ScenarioBuilder.tsx 1:1.
 struct ScenariosView: View {
     @Environment(AppDataStore.self) private var store
-
-    /// Preview-only fixture overrides; the live app reads the environment store.
-    var fixtureFed: [MeetingProbabilities]? = nil
-    var fixtureEcb: [MeetingProbabilities]? = nil
-
-    private var fed: [MeetingProbabilities] { fixtureFed ?? store.fed }
-    private var ecb: [MeetingProbabilities] { fixtureEcb ?? store.ecb }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SectionLabel("Scenarios")
-                Text("Conditional rate paths")
+                Text("Conditional Fed rate paths")
                     .font(.rrSans(24, weight: .semibold))
                     .tracking(-0.5)
                     .foregroundStyle(RR.ink)
@@ -26,7 +17,11 @@ struct ScenariosView: View {
                     .foregroundStyle(RR.inkMute)
                     .padding(.top, 8)
                 RRRule()
-                ScenarioBuilderView(fed: fed, ecb: ecb)
+                if store.fed.count >= 2 {
+                    MethodologyBadgeView()
+                        .padding(.top, 16)
+                }
+                ScenarioBuilderView(snapshots: store.fed)
                     .padding(.top, 24)
             }
             .padding(.horizontal, 24)
@@ -39,19 +34,11 @@ struct ScenariosView: View {
 // MARK: - ScenarioBuilder (components/ScenarioBuilder.tsx)
 
 private struct ScenarioBuilderView: View {
-    let fed: [MeetingProbabilities]
-    let ecb: [MeetingProbabilities]
+    let snapshots: [MeetingProbabilities]
 
-    @State private var bank: BankCode = .fed
     @State private var meetingId: String = ""
     @State private var outcomeId: String = ""
 
-    private var snapshots: [MeetingProbabilities] { bank == .fed ? fed : ecb }
-    private var ecbAvailable: Bool { !ecb.isEmpty }
-
-    // Resolve the active selection defensively — fall back to the first
-    // meeting/outcome of the current bank if the stored id is stale (e.g. just
-    // after switching banks).
     private var activeMeeting: MeetingProbabilities? {
         snapshots.first { $0.meeting.id == meetingId } ?? snapshots.first
     }
@@ -69,15 +56,12 @@ private struct ScenarioBuilderView: View {
         )
     }
 
-    private var bankLabel: String {
-        bank == .fed ? "Federal Reserve" : "European Central Bank"
-    }
+    private let bankLabel = "Federal Reserve"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            bankToggle
-            if snapshots.isEmpty {
-                Text("No meetings available for this bank yet.")
+            if snapshots.count < 2 {
+                Text("Scenarios need current estimates for at least two Fed meetings. Decision dates are available in the calendar.")
                     .font(.rrSans(14))
                     .foregroundStyle(RR.inkMute)
             } else {
@@ -86,38 +70,6 @@ private struct ScenarioBuilderView: View {
                 disclaimer
                 baselineCurve
                 conditionalCurve
-            }
-        }
-    }
-
-    // MARK: Bank toggle
-
-    private var bankToggle: some View {
-        HStack(spacing: 8) {
-            ForEach([BankCode.fed, .ecb], id: \.self) { b in
-                let disabled = b == .ecb && !ecbAvailable
-                let active = b == bank
-                Button {
-                    selectBank(b)
-                } label: {
-                    Text(b == .fed ? "Fed" : "ECB")
-                        .font(.rrMono(12))
-                        .textCase(.uppercase)
-                        .tracking(0.6)
-                        .foregroundStyle(active ? RR.cut : RR.inkMute)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .overlay(
-                            Rectangle()
-                                .strokeBorder(
-                                    active ? RR.cut : RR.ink.opacity(0.15),
-                                    lineWidth: 1
-                                )
-                        )
-                }
-                .buttonStyle(.plain)
-                .disabled(disabled)
-                .opacity(disabled ? 0.4 : 1)
             }
         }
     }
@@ -133,7 +85,7 @@ private struct ScenarioBuilderView: View {
                 .foregroundStyle(RR.inkMute)
             Picker("Condition on meeting", selection: meetingSelection) {
                 ForEach(snapshots) { s in
-                    Text(Self.formatMeeting(s.meeting.meetingDate))
+                    Text(RateMath.shortDateYear(s.meeting.meetingDate))
                         .tag(s.meeting.id)
                 }
             }
@@ -212,16 +164,18 @@ private struct ScenarioBuilderView: View {
 
     private var baselineCurve: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Baseline (today's market path)")
+            Text("Baseline from Fed futures")
                 .font(.rrMono(11))
                 .textCase(.uppercase)
                 .tracking(0.55)
                 .foregroundStyle(RR.inkMute)
-            ImpliedRateCurveView(
-                snapshots: snapshots,
-                startingRate: RateMath.currentPolicyRates[bank] ?? 0,
-                bankLabel: bankLabel
-            )
+            if let rate = snapshots.first?.anchor {
+                ImpliedRateCurveView(
+                    snapshots: snapshots,
+                    startingRate: rate,
+                    bankLabel: bankLabel
+                )
+            }
         }
     }
 
@@ -249,79 +203,13 @@ private struct ScenarioBuilderView: View {
         }
     }
 
-    // MARK: Actions (ScenarioBuilder.tsx selectBank/selectMeeting)
-
-    private func selectBank(_ next: BankCode) {
-        if next == .ecb && !ecbAvailable { return }
-        bank = next
-        let list = next == .fed ? fed : ecb
-        meetingId = list.first?.meeting.id ?? ""
-        outcomeId = list.first?.outcomes.first?.id ?? ""
-    }
-
     private func selectMeeting(_ id: String) {
         meetingId = id
         let m = snapshots.first { $0.meeting.id == id }
         outcomeId = m?.outcomes.first?.id ?? ""
     }
-
-    // MARK: Dates (ScenarioBuilder.tsx formatMeeting — en-US "MMM d, yyyy")
-
-    private static let meetingFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
-        f.timeZone = TimeZone(identifier: "UTC")
-        f.dateFormat = "MMM d, yyyy"
-        return f
-    }()
-
-    private static func formatMeeting(_ iso: String) -> String {
-        guard let d = RateMath.parseISODay(iso) else { return iso }
-        return meetingFormatter.string(from: d)
-    }
 }
 
 #Preview {
-    let fed = [
-        MeetingProbabilities(
-            meeting: Meeting(
-                id: "FED-2026-07-29", bankCode: .fed,
-                meetingDate: "2026-07-29", status: .scheduled
-            ),
-            outcomes: [
-                Outcome(id: "f1-cut", label: "-25bp", deltaBps: -25, probability: 0.62, postMeetingRate: 3.375),
-                Outcome(id: "f1-hold", label: "Hold", deltaBps: 0, probability: 0.38, postMeetingRate: 3.625),
-            ],
-            snapshotAt: "2026-06-12T12:00:00Z"
-        ),
-        MeetingProbabilities(
-            meeting: Meeting(
-                id: "FED-2026-09-16", bankCode: .fed,
-                meetingDate: "2026-09-16", status: .scheduled
-            ),
-            outcomes: [
-                Outcome(id: "f2-cut", label: "-25bp", deltaBps: -25, probability: 0.41, postMeetingRate: 3.125),
-                Outcome(id: "f2-hold", label: "Hold", deltaBps: 0, probability: 0.59, postMeetingRate: 3.375),
-            ],
-            snapshotAt: "2026-06-12T12:00:00Z"
-        ),
-    ]
-    let ecb = [
-        MeetingProbabilities(
-            meeting: Meeting(
-                id: "ECB-2026-07-23", bankCode: .ecb,
-                meetingDate: "2026-07-23", status: .scheduled
-            ),
-            outcomes: [
-                Outcome(id: "e1-hold", label: "Hold", deltaBps: 0, probability: 0.81, postMeetingRate: 2.0),
-                Outcome(id: "e1-cut", label: "-25bp", deltaBps: -25, probability: 0.19, postMeetingRate: 1.75),
-            ],
-            snapshotAt: "2026-06-12T12:00:00Z"
-        ),
-    ]
-    NavigationStack {
-        ScenariosView(fixtureFed: fed, fixtureEcb: ecb)
-    }
-    .environment(AppDataStore())
-    .environment(Router())
+    ScenariosView().environment(AppDataStore())
 }

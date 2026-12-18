@@ -6,7 +6,8 @@ import SwiftUI
 enum AppPromotions {
     static let title = String(localized: "moreApps", defaultValue: "More apps", table: "Promotions")
     static func makeStore() -> PromotionStore? {
-        guard let value = Bundle.main.object(forInfoDictionaryKey: "CrossPromotionBaseURL") as? String,
+        guard !Config.offlinePreview,
+              let value = Bundle.main.object(forInfoDictionaryKey: "CrossPromotionBaseURL") as? String,
               let url = URL(string: value), url.scheme == "https", url.host != nil,
               url.user == nil, url.password == nil else { return nil }
         return PromotionStore(

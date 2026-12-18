@@ -1,6 +1,6 @@
 # Federal Reserve / FOMC 2027 meeting calendar
-# Source: https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm
-# Verified: 2026-04-21 (tentative — Fed marks future years as tentative)
+# Source: https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm
+# Revised tentative dates. October is a strategy meeting with no rate decision.
 bank: FED
 year: 2027
 meetings:
@@ -16,7 +16,4 @@ meetings:
     has_sep: false
   - date: 2027-09-15
     has_sep: true
-  - date: 2027-10-27
-    has_sep: false
-  - date: 2027-12-08
-    has_sep: true
+  - date: 2027-11-17

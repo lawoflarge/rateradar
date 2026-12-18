@@ -1,16 +1,8 @@
-"""Free, no-auth ECB spot-anchored fetcher.
+"""Published ECB deposit rate and €STR spot fixings.
 
-The ECB has no FREE forward-implied source: €STR OIS and Euribor (FEU3) futures
-forward curves are paid (Barchart/ICE/BlueGamma) or scrape-only, both ruled out
-(NEVER pay, no scraping). What IS free and authoritative is the *spot* picture:
-the current Deposit Facility Rate (DFR) and the €STR fixing, from the ECB Data
-Portal (`data-api.ecb.europa.eu`, no auth) with a FRED CSV fallback.
-
-So we anchor every upcoming ECB meeting at the current DFR — a flat "no change
-priced forward" distribution — and label it honestly as
-"spot-anchored — forward odds unavailable". This is low-information by design
-(ECB history will be near-flat); that trade-off is accepted in exchange for
-never paying and never scraping. See docs/METHODOLOGY.md §6.
+The live CLI reports the deposit rate without generating probabilities. The
+flat curve below is a local modeling fixture only. Spot data cannot establish
+the odds of a future rate change.
 """
 
 from __future__ import annotations
@@ -18,9 +10,11 @@ from __future__ import annotations
 import csv
 import io
 import logging
+import math
 from collections.abc import Callable
-from datetime import date
+from datetime import date, datetime
 from typing import ClassVar
+from zoneinfo import ZoneInfo
 
 from .base import BaseFetcher, ContractPrice
 from .yfinance_source import MONTH_CODES
@@ -109,15 +103,9 @@ def _default_http_get(url: str) -> str:
 
 
 class EcbEstrFetcher(BaseFetcher):
-    """Free ECB fetcher: real DFR + €STR spot → flat spot-anchored contracts.
-
-    No forward-implied source is free for the ECB, so every upcoming meeting is
-    anchored at the current DFR (no change priced) and the output is labeled
-    "spot-anchored — forward odds unavailable". See module docstring + §6.
-    """
+    """Fetch published spot data. Only local tests use the flat contract fixture."""
 
     estimation_basis: ClassVar[str] = "spot-anchored — forward odds unavailable"
-    DFR_FALLBACK: ClassVar[float] = 2.00  # ECB DFR as of 2026-04; last-resort anchor
 
     def __init__(
         self,
@@ -128,7 +116,7 @@ class EcbEstrFetcher(BaseFetcher):
     ) -> None:
         self._http_get = http_get or _default_http_get
         self._dfr_override = dfr_override
-        self.as_of = as_of or date.today()
+        self.as_of = as_of or datetime.now(ZoneInfo("Europe/Berlin")).date()
         self._cached_rate: float | None = None
 
     def forward_curve_available(self) -> bool:
@@ -141,7 +129,7 @@ class EcbEstrFetcher(BaseFetcher):
         return False
 
     def current_policy_rate(self) -> float:
-        """Live DFR midpoint (cached). ECB portal → FRED → documented fallback."""
+        """Read the ECB deposit rate from the ECB portal or FRED, without guessing."""
         if self._dfr_override is not None:
             return self._dfr_override
         if self._cached_rate is not None:
@@ -150,13 +138,8 @@ class EcbEstrFetcher(BaseFetcher):
         rate = self._fetch_rate(_DFR_URL, parse_ecb_portal_csv_latest, "ECB portal DFR")
         if rate is None:
             rate = self._fetch_rate(_FRED_DFR_URL, parse_fred_csv_latest, "FRED DFR")
-        if rate is None:
-            logger.warning(
-                "All free DFR sources unavailable — anchoring at documented "
-                "fallback %.3f%%. Spot-anchored output is degraded but honest.",
-                self.DFR_FALLBACK,
-            )
-            rate = self.DFR_FALLBACK
+        if rate is None or not math.isfinite(rate):
+            raise ValueError("No current deposit rate available")
 
         self._cached_rate = rate
         return rate

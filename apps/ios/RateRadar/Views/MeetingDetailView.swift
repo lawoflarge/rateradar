@@ -14,49 +14,72 @@ struct MeetingDetailView: View {
     @State private var history: [ProbabilitySeries] = []
     @State private var attemptedLoad = false
 
-    /// Preview-only escape hatch so the #Preview can render the full layout
-    /// from an inline fixture without seeding the store.
-    private let previewSnapshot: MeetingProbabilities?
-
-    init(meetingId: String) {
-        self.meetingId = meetingId
-        self.previewSnapshot = nil
-    }
-
-    fileprivate init(meetingId: String, previewSnapshot: MeetingProbabilities?) {
-        self.meetingId = meetingId
-        self.previewSnapshot = previewSnapshot
-    }
-
-    private var snapshot: MeetingProbabilities? {
-        store.meeting(id: meetingId) ?? previewSnapshot
-    }
+    private var snapshot: MeetingProbabilities? { store.meeting(id: meetingId) }
 
     var body: some View {
         Group {
             if let snapshot {
                 content(snapshot)
+            } else if let scheduled = store.calendarEntry(id: meetingId) {
+                calendarDetails(scheduled)
             } else if !attemptedLoad {
                 loading
             } else {
                 notFound
             }
         }
-        .task {
-            if !store.hasLoaded {
-                await store.loadAll()
+        .task(id: meetingId + (snapshot?.snapshotAt ?? "")) {
+            attemptedLoad = false
+            history = []
+            if !store.hasLoaded { await store.loadAll() }
+            guard !Task.isCancelled else { return }
+            if snapshot == nil {
+                let series = await store.history(meetingId: meetingId)
+                guard !Task.isCancelled else { return }
+                history = series
             }
             attemptedLoad = true
-            history = await store.history(meetingId: meetingId, windowDays: 60)
-
-            // Viewing an upcoming meeting is a positive moment — record it and,
-            // after the user has had a beat to read the page, maybe ask for a review.
-            if snapshot != nil {
-                ReviewPrompt.recordMeetingViewed()
-                try? await Task.sleep(for: .seconds(1.5))
-                ReviewPrompt.maybeRequest(requestReview)
-            }
         }
+        .task(id: meetingId) {
+            guard !Config.offlinePreview else { return }
+            do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
+            guard !Task.isCancelled, snapshot != nil else { return }
+            ReviewPrompt.recordMeetingViewed()
+            ReviewPrompt.maybeRequest(requestReview)
+        }
+    }
+
+    private func calendarDetails(_ meeting: Meeting) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                backLink
+                SectionLabel(meeting.bankCode == .fed ? "Federal Reserve" : "European Central Bank")
+                Text(RateMath.longDate(meeting.meetingDate))
+                    .font(.rrSerif(36, weight: .medium))
+                    .foregroundStyle(RR.ink)
+                if let release = meeting.release, release > store.now {
+                    MeetingCountdownView(meeting: meeting)
+                    PolicyReferenceView(bank: meeting.bankCode, now: store.now)
+                    Text(meeting.bankCode == .fed
+                         ? "No current Fed estimate is available for this decision."
+                         : "The ECB calendar shows scheduled decisions. Market estimates are unavailable.")
+                        .font(.rrSans(14))
+                        .foregroundStyle(RR.inkMute)
+                } else if let release = meeting.release {
+                    Text("Decision time passed · \(RateMath.berlinTimestamp(release))")
+                        .font(.rrSans(14))
+                        .foregroundStyle(RR.inkMute)
+                }
+                if meeting.bankCode == .fed {
+                    SectionLabel("Historical estimates")
+                    HistoricalChartView(history: history, isLoading: !attemptedLoad)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 40)
+        }
+        .background(RR.cream)
     }
 
     // MARK: - Page (web: <main className="mx-auto max-w-4xl px-6 py-16">)
@@ -73,7 +96,7 @@ struct MeetingDetailView: View {
 
                     RRRule()
 
-                    keyFacts(snapshot, top: top)
+                    keyFacts(top: top)
                         .padding(.vertical, 40) // my-10
 
                     RRRule(tone: .soft)
@@ -106,7 +129,7 @@ struct MeetingDetailView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         SectionLabel("Share")
                         ShareButtonsView(
-                            meetingId: meetingId,
+                            meetingId: snapshot.meeting.id,
                             meetingDate: snapshot.meeting.meetingDate,
                             bank: snapshot.meeting.bankCode
                         )
@@ -157,7 +180,7 @@ struct MeetingDetailView: View {
                 .tracking(-0.5)
                 .foregroundStyle(RR.ink)
                 .padding(.top, 12) // mt-3
-            MeetingCountdownView(meetingDate: snapshot.meeting.meetingDate)
+            MeetingCountdownView(meeting: snapshot.meeting)
                 .foregroundStyle(RR.inkMute)
                 .padding(.top, 16) // mt-4
             Text(question(snapshot))
@@ -168,7 +191,7 @@ struct MeetingDetailView: View {
     }
 
     private func question(_ snapshot: MeetingProbabilities) -> String {
-        let shortDate = Self.formatShortDate(snapshot.meeting.meetingDate)
+        let shortDate = RateMath.shortDateYear(snapshot.meeting.meetingDate)
         return snapshot.meeting.bankCode == .fed
             ? "Will the Fed cut rates on \(shortDate)?"
             : "What will the ECB decide on \(shortDate)?"
@@ -177,9 +200,8 @@ struct MeetingDetailView: View {
     // MARK: - Key facts (web: grid gap-8 border-y border-ink/15 py-8 sm:grid-cols-3
     //         → sm: ignored on iPhone, renders stacked single-column)
 
-    private func keyFacts(_ snapshot: MeetingProbabilities, top: Outcome) -> some View {
-        let bank = snapshot.meeting.bankCode
-        return VStack(alignment: .leading, spacing: 32) { // gap-8
+    private func keyFacts(top: Outcome) -> some View {
+        VStack(alignment: .leading, spacing: 32) { // gap-8
             VStack(alignment: .leading, spacing: 0) {
                 SectionLabel("Most likely")
                 Text(top.label == "Hold" ? "Hold rates" : "Move \(top.label)")
@@ -194,29 +216,16 @@ struct MeetingDetailView: View {
                     .font(.rrMono(24, weight: .medium))
                     .foregroundStyle(RR.ink)
                     .padding(.top, 8) // mt-2
-                if let deltaLabel = deltaLabel(top: top) {
-                    Text(deltaLabel)
-                        .font(.rrMono(12))
-                        .foregroundStyle(RR.inkMute)
-                        .padding(.top, 4) // mt-1
-                }
             }
 
             VStack(alignment: .leading, spacing: 0) {
                 SectionLabel("Data source")
-                Text("Computed from \(bank == .fed ? "Fed Funds Futures" : "€STR OIS quotes")")
+                Text("Fed funds futures")
                     .font(.rrSans(16))
                     .foregroundStyle(RR.inkSoft)
-                    .padding(.top, 8) // mt-2
-                Button {
-                    router.navigate(.methodology)
-                } label: {
-                    Text("How we calculate →")
-                        .font(.rrSans(14))
-                        .foregroundStyle(RR.cut)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, 8) // mt-2
+                    .padding(.top, 8)
+                MethodologyBadgeView()
+                    .padding(.top, 8)
             }
         }
         .padding(.vertical, 32) // py-8
@@ -227,18 +236,6 @@ struct MeetingDetailView: View {
         .overlay(alignment: .bottom) {
             Rectangle().fill(RR.ink.opacity(0.15)).frame(height: 1)
         }
-    }
-
-    /// Web: delta of the top outcome vs 30 snapshots ago, if history is long enough.
-    private func deltaLabel(top: Outcome) -> String? {
-        guard let topSeries = history.first(where: { $0.deltaBps == top.deltaBps }),
-              topSeries.series.count > 30
-        else { return nil }
-        let then = topSeries.series[topSeries.series.count - 30]
-        let delta = top.probability - then.probability
-        guard abs(delta) > 0.01 else { return nil }
-        let sign = delta >= 0 ? "+" : ""
-        return "\(sign)\(RateMath.pct0(delta * 100))pp vs 30d ago"
     }
 
     // MARK: - Footer
@@ -255,7 +252,7 @@ struct MeetingDetailView: View {
 
     private var footerText: AttributedString {
         var text = AttributedString(
-            "Probabilities update twice per business day (after US and European session close) and every 15 minutes on meeting days. See "
+            "Estimates can change when new closing prices arrive. See "
         )
         var link = AttributedString("methodology")
         link.link = URL(string: "rateradar://methodology")
@@ -303,40 +300,11 @@ struct MeetingDetailView: View {
         }
         .background(RR.cream)
     }
-
-    // MARK: - Dates (web formatShortDate: "Jun 17, 2026" — includes the year)
-
-    private static let shortDateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
-        f.timeZone = TimeZone(identifier: "UTC")
-        f.dateFormat = "MMM d, yyyy"
-        return f
-    }()
-
-    private static func formatShortDate(_ isoDay: String) -> String {
-        guard let d = RateMath.parseISODay(isoDay) else { return isoDay }
-        return shortDateFormatter.string(from: d)
-    }
 }
 
 #Preview {
-    let fixture = MeetingProbabilities(
-        meeting: Meeting(
-            id: "FED-2026-06-17",
-            bankCode: .fed,
-            meetingDate: "2026-06-17",
-            status: .scheduled
-        ),
-        outcomes: [
-            Outcome(id: "o1", label: "-25 bps", deltaBps: -25, probability: 0.62, postMeetingRate: 3.375),
-            Outcome(id: "o2", label: "Hold", deltaBps: 0, probability: 0.33, postMeetingRate: 3.625),
-            Outcome(id: "o3", label: "+25 bps", deltaBps: 25, probability: 0.05, postMeetingRate: 3.875),
-        ],
-        snapshotAt: "2026-06-12T06:00:00Z"
-    )
-    return NavigationStack {
-        MeetingDetailView(meetingId: fixture.meeting.id, previewSnapshot: fixture)
+    NavigationStack {
+        MeetingDetailView(meetingId: "FED-2027-01-27")
     }
     .environment(AppDataStore())
     .environment(Router())

@@ -3,6 +3,7 @@ import { DownloadDataButton } from "./DownloadDataButton";
 import { HistoricalChart } from "./HistoricalChart";
 import { MovementChip } from "./MovementChip";
 import { computeMovements } from "@/lib/movement";
+import { DASHBOARD_TIME_ZONE } from "@/lib/policy-rates";
 import type { MeetingProbabilities, ProbabilitySeries } from "@/lib/types";
 
 interface Props {
@@ -12,8 +13,9 @@ interface Props {
 }
 
 function formatMeetingDate(iso: string): string {
-  const d = new Date(iso + "T00:00:00");
+  const d = new Date(iso);
   return d.toLocaleDateString("en-US", {
+    timeZone: DASHBOARD_TIME_ZONE,
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -43,7 +45,7 @@ function meetingLabel(bank: "FED" | "ECB"): string {
 
 export function ProbabilityTable({ data, history, showDetailLink = true }: Props) {
   const topOutcome = [...data.outcomes].sort((a, b) => b.probability - a.probability)[0];
-  const movements = computeMovements(history, 7);
+  const movements = computeMovements(history, data.snapshot_at);
 
   return (
     <div className="space-y-4 rounded-none border border-ink/15 bg-cream-soft p-6">
@@ -69,17 +71,17 @@ export function ProbabilityTable({ data, history, showDetailLink = true }: Props
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-ink/15">
+      <div className="overflow-x-auto rounded-lg border border-ink/15">
         <table className="w-full text-sm">
           <thead className="bg-cream-soft">
             <tr className="text-left text-xs uppercase tracking-wide text-ink-mute">
               <th className="px-4 py-3">Outcome</th>
               <th className="px-4 py-3 text-right">Probability</th>
-              <th className="px-4 py-3 text-right">
-                {movements
-                  ? `Moved · last ${movements.windowDays || 7}d`
-                  : "Moved"}
-              </th>
+              {movements && (
+                <th className="px-4 py-3 text-right">
+                  {movements.windowDays ? `Moved · last ${movements.windowDays}d` : "Moved"}
+                </th>
+              )}
               <th className="px-4 py-3 text-right">Post-meeting rate</th>
               <th className="px-4 py-3" aria-label="probability bar" />
             </tr>
@@ -102,13 +104,15 @@ export function ProbabilityTable({ data, history, showDetailLink = true }: Props
                       {(o.probability * 100).toFixed(1)}%
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    {move ? (
-                      <MovementChip deltaPp={move.deltaPp} windowDays={move.windowDays} />
-                    ) : (
-                      <span className="font-mono text-[11px] text-ink-mute/60">·</span>
-                    )}
-                  </td>
+                  {movements && (
+                    <td className="px-4 py-3 text-right">
+                      {move ? (
+                        <MovementChip deltaPp={move.deltaPp} windowDays={move.windowDays} />
+                      ) : (
+                        <span aria-label="No comparison available">—</span>
+                      )}
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-right text-ink-mute">
                     <span className="font-mono tabular-nums">
                       {o.post_meeting_rate.toFixed(3)}%
@@ -136,7 +140,7 @@ export function ProbabilityTable({ data, history, showDetailLink = true }: Props
       {showDetailLink && (
         <div className="flex justify-end">
           <Link
-            href={`/meeting/${data.meeting.id}`}
+            href={`/meeting/${data.meeting.bank_code}-${data.meeting.meeting_date}`}
             className="text-sm text-cut hover:text-cut"
           >
             View full details →

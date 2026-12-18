@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DASHBOARD_TIME_ZONE } from "@/lib/policy-rates";
 import type { MeetingProbabilities } from "@/lib/types";
 
 interface Props {
@@ -7,8 +8,8 @@ interface Props {
 }
 
 function formatShort(iso: string): string {
-  const d = new Date(iso + "T00:00:00");
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  const d = new Date(iso);
+  return d.toLocaleDateString("en-US", { timeZone: DASHBOARD_TIME_ZONE, month: "short", day: "numeric" });
 }
 
 function topOutcome(m: MeetingProbabilities) {
@@ -25,7 +26,7 @@ function MiniCard({
   const top = topOutcome(data);
   return (
     <Link
-      href={`/meeting/${data.meeting.id}`}
+      href={`/meeting/${data.meeting.bank_code}-${data.meeting.meeting_date}`}
       className="group flex-1 rounded-none border border-ink/15 bg-cream-soft p-5 hover:border-cut"
     >
       <div className="text-xs uppercase tracking-wide text-ink-mute">{label}</div>
@@ -68,8 +69,8 @@ export function MeetingContext({ prior, next }: Props) {
         )}
       </div>
       <p className="mt-3 text-xs text-ink-mute">
-        Market-implied probabilities chain meeting-to-meeting. Today&apos;s odds
-        already account for the most-likely outcome of prior meetings. See{" "}
+        Each later estimate starts from the previous meeting’s expected rate.
+        The model weights each possible rate by its probability. See{" "}
         <Link
           href="/methodology"
           className="text-ink-soft hover:text-cut"

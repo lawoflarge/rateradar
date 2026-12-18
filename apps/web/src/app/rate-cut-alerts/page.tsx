@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Fed rate cut alerts on iPhone · RateRadar",
     description:
-      "A reminder before each decision, and a nudge when the odds of a cut move past your threshold.",
+      "Schedule meeting reminders and choose when a change in the leading Fed estimate can trigger an iPhone alert.",
     type: "website",
     images: ["/api/og/default"],
   },
@@ -29,7 +29,7 @@ const FAQ = [
   },
   {
     q: "What counts as a sharp move?",
-    a: "Two things trigger a rate shift alert: the most likely outcome for a meeting changes, or the probability of the leading outcome moves by at least your threshold since the last snapshot the app saw. The threshold defaults to 8 percentage points and you can set it anywhere from 5 to 25.",
+    a: "An alert can trigger when a different outcome takes the lead or when the leading probability moves by at least your threshold between two estimates for the same Fed meeting. The default is 8 percentage points. You can choose from 5 to 25.",
   },
   {
     q: "Will it wake me up for every small wiggle?",
@@ -54,7 +54,7 @@ const KINDS = [
   {
     label: "Rate shift alerts",
     headline: "When the odds move past your line",
-    body: "Between refreshes the app compares the new leading outcome against the last one it saw. If the leader flips, or its probability moves by at least your threshold, you get one alert naming the meeting and the move.",
+    body: "The app needs two available estimates for the same Fed decision. If the leading outcome changes or its probability moves by your threshold, iOS can deliver an alert naming the meeting and the move.",
   },
 ];
 
@@ -174,13 +174,21 @@ export default function RateCutAlertsPage() {
           </div>
           <div className="sm:border-l sm:border-ink/15 sm:pl-8">
             <dt className="font-mono text-xs uppercase tracking-wider text-ink-mute">
-              Refresh cadence
+              Scheduled data checks
             </dt>
             <dd className="mt-2 font-serif text-2xl font-medium text-ink">
-              <span className="font-mono tabular-nums">2</span> per business day
+              <span className="font-mono tabular-nums">2</span> per weekday
             </dd>
           </div>
         </dl>
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-mute">
+          Market data can arrive late. After a Fed announcement, RateRadar
+          waits for quotes from a later trading session. Background refresh
+          and alert delivery depend on iOS.{" "}
+          <Link href="/methodology" className="text-hold underline underline-offset-4">
+            Check the update schedule and data limits.
+          </Link>
+        </p>
       </section>
 
       <Rule tone="soft" />
@@ -267,8 +275,8 @@ export default function RateCutAlertsPage() {
           .
         </p>
         <p className="mt-4">
-          Alerts describe what the market is pricing. They are not a prediction
-          of what a central bank will decide, and they are not financial advice.
+          Rate shift alerts describe changes in Fed estimates. The ECB calendar
+          supports reminders only. Nothing here is financial advice.
         </p>
       </footer>
     </main>

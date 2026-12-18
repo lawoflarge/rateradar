@@ -12,15 +12,16 @@ The orchestrator (`main.py`) calls this, then writes snapshots to Supabase.
 from __future__ import annotations
 
 import logging
+import math
 from calendar import monthrange
-from dataclasses import dataclass
-from datetime import date
+from dataclasses import dataclass, replace
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import yaml
 
 from .fetchers.base import ContractPrice, PriceFetcher
-from .fetchers.yfinance_source import MONTH_TO_CODE
 from .probability_calc import (
     Outcome,
     decompose_probabilities,
@@ -44,6 +45,7 @@ class MeetingProbability:
     outcome_delta_bps: int
     probability: float
     post_meeting_rate: float
+    source_date: date | None = None
 
 
 def load_meetings(bank: str, year: int) -> list[date]:
@@ -52,11 +54,37 @@ def load_meetings(bank: str, year: int) -> list[date]:
     if not path.exists():
         raise FileNotFoundError(f"No calendar at {path}")
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    return [entry["date"] for entry in data["meetings"]]
+    return [
+        entry["date"]
+        for entry in data["meetings"]
+        if entry.get("status", "scheduled") == "scheduled"
+    ]
+
+
+def decision_time(bank: str, day: date) -> datetime:
+    """Scheduled announcement as a timezone-aware instant."""
+    # Use each publisher's clock. US and European daylight saving dates differ.
+    zone, release = {
+        "fed": ("America/New_York", time(14)),
+        "ecb": ("Europe/Berlin", time(14, 15)),
+    }[bank.lower()]
+    return datetime.combine(day, release, ZoneInfo(zone))
+
+
+def upcoming_decisions(bank: str, as_of: datetime | None = None) -> list[date]:
+    """Keep the current calendar until its final release, then load the next year."""
+    now = as_of or datetime.now(UTC)
+    if now.tzinfo is None:
+        raise ValueError("Decision selection requires an explicit time zone")
+    year = now.astimezone(ZoneInfo("Europe/Berlin")).year
+    upcoming = [day for day in load_meetings(bank, year) if decision_time(bank, day) > now]
+    return upcoming or load_meetings(bank, year + 1)
 
 
 def symbol_for_month(contract_month: date) -> str:
     """Build our internal ZQ symbol for a given contract month (e.g. 2026-06-01 → ZQM26)."""
+    from .fetchers.yfinance_source import MONTH_TO_CODE
+
     code = MONTH_TO_CODE[contract_month.month]
     year2 = contract_month.year % 100
     return f"ZQ{code}{year2:02d}"
@@ -142,22 +170,22 @@ def compute_meeting_probabilities(
     for meeting in meetings:
         contract_month = date(meeting.year, meeting.month, 1)
         meeting_avg = avg_by_month.get(contract_month)
-        if meeting_avg is None:
-            logger.warning("No contract price for meeting %s — skipping", meeting)
-            continue
-
         if meeting.month == 12:
             next_month = date(meeting.year + 1, 1, 1)
         else:
             next_month = date(meeting.year, meeting.month + 1, 1)
 
         expected_post_rate: float | None = None
-        if not next_month_has_meeting(meeting, meetings):
+        # A single-year calendar cannot establish that January is decision-free.
+        if meeting.month != 12 and not next_month_has_meeting(meeting, meetings):
             next_avg = avg_by_month.get(next_month)
             if next_avg is not None:
                 expected_post_rate = post_rate_from_bracketing_contract(next_avg)
 
         if expected_post_rate is None:
+            if meeting_avg is None:
+                logger.warning("No usable contract price for meeting %s", meeting)
+                continue
             days_in_month = monthrange(meeting.year, meeting.month)[1]
             try:
                 expected_post_rate = solve_post_meeting_rate_in_month(
@@ -170,7 +198,8 @@ def compute_meeting_probabilities(
                 logger.warning("Skipping %s — cannot solve post-meeting rate: %s", meeting, exc)
                 continue
 
-        if not is_plausible_post_rate(expected_post_rate, rate_before):
+        # A clipped outcome would not reconstruct the rate used by the next step.
+        if not is_plausible_post_rate(expected_post_rate, rate_before, max_move_bps=50 + 1e-8):
             logger.warning(
                 "Skipping %s — implausible solved post-rate %.3f from %.3f",
                 meeting,
@@ -199,13 +228,63 @@ def compute_meeting_probabilities(
     return results
 
 
+def published_midpoint(instant: datetime) -> float | None:
+    """Published Dec 9, effective Dec 10, through the next FOMC announcement."""
+    # https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a1.htm
+    if instant.astimezone(ZoneInfo("America/New_York")).date() >= date(2026, 12, 10) and (
+        instant < decision_time("fed", date(2027, 1, 27))
+    ):
+        return 4.125
+    return None
+
+
+def quote_is_current(session: date, captured: datetime, now: datetime) -> bool:
+    """A dated quote stays valid for up to four NY calendar days, never past a decision."""
+    exchange = ZoneInfo("America/New_York")
+    today = now.astimezone(exchange).date()
+    if not today - timedelta(days=4) <= session <= captured.astimezone(exchange).date():
+        return False
+    # A same-day bar has no publication time. Wait for a later session when
+    # the decision could have changed the starting rate under the curve.
+    return not any(
+        session <= day and decision_time("fed", day) <= now
+        for y in range(session.year, today.year + 1)
+        for day in load_meetings("fed", y)
+    )
+
+
 def run_fed_fetch(
     fetcher: PriceFetcher,
     current_target_midpoint: float,
-    year: int = 2026,
+    year: int | None = None,
+    *,
+    as_of: datetime | None = None,
 ) -> list[MeetingProbability]:
     """Top-level entrypoint — returns a flat list of computed probabilities."""
-    meetings = load_meetings("fed", year)
+    now = as_of or datetime.now(UTC)
+    meetings = load_meetings("fed", year) if year is not None else upcoming_decisions("fed", now)
     symbols = contracts_covering_meetings(meetings)
+    if meetings and meetings[-1].month == 12:
+        symbols = symbols[:-1]  # The unverified January bracket is never used.
     prices = fetcher.fetch(symbols)
-    return compute_meeting_probabilities(meetings, prices, current_target_midpoint)
+    if year is not None:
+        return compute_meeting_probabilities(meetings, prices, current_target_midpoint)
+
+    published = published_midpoint(now)
+    if published is not None and current_target_midpoint != published:
+        logger.warning("Configured midpoint disagrees with the effective Fed rate")
+        return []
+    sessions = {p.as_of for p in prices}
+    if len(sessions) != 1 or any(not math.isfinite(p.price) for p in prices):
+        logger.warning("No coherent quote session available")
+        return []
+    session = sessions.pop()
+    if not quote_is_current(session, now, now):
+        logger.warning("No eligible quotes from session %s", session)
+        return []
+
+    rows = compute_meeting_probabilities(meetings, prices, current_target_midpoint)
+    # Stop at the first unsolved meeting. The next one depends on its predecessor.
+    solved = {r.meeting_date for r in rows}
+    first_gap = next((day for day in meetings if day not in solved), date.max)
+    return [replace(r, source_date=session) for r in rows if r.meeting_date < first_gap]

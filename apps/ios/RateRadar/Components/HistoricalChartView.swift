@@ -29,7 +29,8 @@ struct HistoricalChartView: View {
     private func dayPoints(for s: ProbabilitySeries) -> [DayPoint] {
         var byDay: [String: Double] = [:]
         for pt in s.series {
-            let dayKey = String(pt.snapshotAt.prefix(10))
+            guard let timestamp = pt.date else { continue }
+            let dayKey = RateMath.berlinDay(timestamp)
             byDay[dayKey] = (pt.probability * 1000).rounded() / 10
         }
         return byDay.keys.sorted().compactMap { key in
@@ -54,11 +55,12 @@ struct HistoricalChartView: View {
             stateCard(text: "Loading history…", dashed: false)
         } else if !hasData {
             stateCard(
-                text: "No history yet. Come back after we capture more snapshots.",
+                text: "No historical estimates are available for this period.",
                 dashed: true
             )
         } else {
             chartCard(pointsBySeries: pointsBySeries)
+                .environment(\.timeZone, RateMath.berlin.timeZone)
         }
     }
 
@@ -182,7 +184,7 @@ struct HistoricalChartView: View {
     private static let tickDateFormatter: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US")
-        f.timeZone = TimeZone(identifier: "UTC")
+        f.timeZone = RateMath.berlin.timeZone
         f.dateFormat = "MMM d"
         return f
     }()

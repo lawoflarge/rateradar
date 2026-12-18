@@ -92,7 +92,7 @@ export default async function GlossaryTermPage({ params }: PageProps) {
       <div className="mt-8 text-sm text-ink-mute">
         See it in action on the{" "}
         <Link href="/" className="text-cut underline-offset-4 hover:text-ink hover:underline">
-          live probability tracker
+          Fed probability tracker
         </Link>{" "}
         or read the{" "}
         <Link

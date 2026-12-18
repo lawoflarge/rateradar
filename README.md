@@ -1,147 +1,177 @@
 # RateRadar
 
-> See where rates are headed: before the meeting.
-
-A modern, mobile-first tracker for **Fed and ECB** interest-rate decisions with
-**historical probability charts**: the feature neither CME FedWatch nor
-ECB Watch ship today.
+Track Fed rate estimates over time and check the Fed and ECB decision calendars.
 
 [![CI](https://github.com/lawoflarge/rateradar/actions/workflows/ci.yml/badge.svg)](https://github.com/lawoflarge/rateradar/actions/workflows/ci.yml)
 [![Pipeline cron](https://github.com/lawoflarge/rateradar/actions/workflows/pipeline-cron.yml/badge.svg)](https://github.com/lawoflarge/rateradar/actions/workflows/pipeline-cron.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Live:** <https://rateradar-web.vercel.app>
-**iOS:** [App Store](https://apps.apple.com/app/id6768628917)
+[Web dashboard](https://rateradar-web.vercel.app/) · [iPhone app](https://apps.apple.com/us/app/rateradar-fed-rate-tracker/id6768628917) · [Methodology](docs/METHODOLOGY.md)
 
----
+This README describes the source in this checkout. The deployed website and
+App Store release can be on different revisions.
 
-## What makes RateRadar different
+## What RateRadar shows
 
-- **Full Fed + ECB coverage in one place.** Not two disconnected sites.
-- **60 days of historical probability charts** per meeting, color-coded by outcome: see exactly how expectations moved into each decision.
-- **Cumulative pricing headline** (Σ pᵢ · Δᵢ): the single number that matters.
-- **Implied forward rate curve** per bank and a side-by-side **Fed-vs-ECB divergence view**.
-- **Snapshot history in git.** Every cron run commits a JSON snapshot to `services/data-pipeline/snapshots/` and a derived content bundle to `content/`: the historical record is reproducible from the repo itself, not lost behind a paused database.
-- **Diff engine.** After each snapshot the pipeline runs `src.diff_engine` against `actuals.json` to compute hit-rates, biggest misses, and a public scoreboard (`content/scoreboard.json`).
-- **Deep-linkable meeting pages** with dynamic Open Graph images (Twitter, LinkedIn, iMessage unfurl).
-- **Plain-English glossary** + a transparent methodology page: every number on the site is derived from the math documented in [`docs/METHODOLOGY.md`](docs/METHODOLOGY.md).
-- **Native iOS app** on the App Store (Expo + WebView wrapper, banner ads opt-in via env flag).
+- **Fed decisions.** When enough futures data is available, compare the modeled
+  probabilities of a hold or a 25- or 50-basis-point move in either direction.
+  Meeting pages include share previews and up to 60 days of saved estimates.
+- **Fed rate paths.** The implied curve uses probability-weighted moves.
+  The scenario view lets you change a starting outcome and keep later
+  estimates fixed. This is a hypothetical exercise.
+- **ECB decisions.** The calendar and published deposit facility rate are
+  separate from Fed forecasts. An announced change can take effect later.
+  RateRadar does not publish ECB cut, hold or hike probabilities.
+- **Native iOS.** The SwiftUI project includes meeting reminders and
+  adjustable alerts for changes in Fed estimates. Delivery depends on
+  notification permissions, background refresh and available data.
+- **Learning tools.** The web app includes a glossary, a percentage point
+  calculator and a guide to reading the estimates.
 
-## Why not just scrape CME FedWatch?
+A missing forecast gives no evidence for a hold. Check the calendar for the
+next decision and the [data checks](docs/METHODOLOGY.md#8-data-checks-and-accuracy)
+for reasons an estimate might be unavailable.
 
-We don't. Every probability shown on RateRadar is **computed in-house** from
-free futures / OIS prices, using the public CME step-function decomposition.
-That's a deliberate constraint: legal, App Store, and trust all benefit from
-not republishing somebody else's UI. See
-[`docs/METHODOLOGY.md`](docs/METHODOLOGY.md) for the full calculation, validation
-rules, and known MVP limitations.
+## Data sources and permissions
+
+The Fed model uses dated 30-Day Fed Funds futures quotes retrieved through
+`yfinance`. It calculates its own estimates without scraping FedWatch. The ECB
+path checks a published policy rate. This project uses no paid data feed.
+
+**Market data permissions are unverified.** The [yfinance project](https://github.com/ranaroussi/yfinance)
+describes research and educational use and flags personal-use restrictions.
+Before using the data, verify the applicable provider and exchange permissions
+for the intended use, including storage, commercial display and redistribution
+of quotes or derived figures. See the [Yahoo Developer Network guidelines](https://legal.yahoo.com/us/en/yahoo/guidelines/ydn/index.html)
+and [Yahoo API terms](https://legal.yahoo.com/us/en/yahoo/terms/product-atos/apiforydn/index.html).
+The software licenses do not establish those permissions.
 
 ## Repository layout
 
-```
-rateradar/
-├── apps/
-│   ├── web/                 # Next.js 16 + React 19 + Tailwind 4 + Recharts
-│   └── ios/                 # SwiftUI + Swift Charts native app (XcodeGen) — the App Store build
-├── services/
-│   └── data-pipeline/       # Python: fetch → probability_calc → diff → write
-│       ├── src/             # probability_calc.py is pure; I/O is isolated
-│       ├── snapshots/       # cron-committed JSON snapshots (source of truth)
-│       └── tests/           # 30+ pytest tests
-├── content/                 # derived: meeting briefs, embed SVGs, scoreboard.json
-├── packages/api-contract/   # OpenAPI 3.1 schema shared by web + iOS
-├── supabase/migrations/     # Postgres schema with RLS
-├── scripts/                 # one-shot migration + seed runners
-├── docs/                    # PRD, METHODOLOGY, ARCHITECTURE, DEPLOYMENT, CONTRIBUTING
-├── .github/workflows/       # CI (lint/test/build) + twice-daily pipeline cron
-├── codemagic.yaml           # iOS production build → TestFlight
-└── CLAUDE.md                # guidance for AI assistants editing this repo
-```
-
-## Stack at a glance
-
-| Surface | Tech |
+| Path | Purpose |
 | --- | --- |
-| Web | Next.js 16 App Router, React 19, Tailwind 4, shadcn-style UI, Recharts |
-| iOS (App Store) | Expo SDK 54, React Native, WebView, EAS Build, Codemagic CI |
-| iOS (native scaffold) | SwiftUI, Swift Charts, Observation framework, async/await |
-| Data pipeline | Python 3.11, pandas, yfinance, tenacity, psycopg2 |
-| Database | Supabase Postgres with Row Level Security |
-| API contract | OpenAPI 3.1 |
-| Hosting | Vercel (web), GitHub Actions cron (pipeline) |
-| Analytics | PostHog (scaffolded, env-gated) |
-| Ads | Google AdSense (web), AdMob (iOS): both env-gated |
+| [apps/web](apps/web) | Next.js 16 App Router, React 19, Tailwind CSS 4 and Recharts |
+| [apps/ios](apps/ios) | SwiftUI, Swift Charts and an XcodeGen project targeting iOS 17 or later |
+| [services/data-pipeline](services/data-pipeline) | Python fetchers, probability calculations, JSON snapshots and tests |
+| [content](content) | Generated briefs, timelines, SVGs and scoreboard data. Older files can remain after a forecast expires. |
+| [packages/api-contract](packages/api-contract) | OpenAPI 3.1 design. See the route handlers below for the implemented endpoints. |
+| [supabase/migrations](supabase/migrations) | Postgres schema and row-level security |
+| [scripts](scripts) | Migration and seed utilities. Seeded probabilities are synthetic. |
+| [docs](docs) | Product, methodology, architecture, deployment and contribution notes |
+| [.github/workflows](.github/workflows) | CI and scheduled data checks |
+| [CLAUDE.md](CLAUDE.md) | Repository guidance for coding assistants |
+
+The web project includes Vercel Web Analytics instrumentation for App Store
+clicks and AdSense placements. The iOS project includes Google Mobile Ads
+and consent handling. Source integrations alone do not establish which
+services are active on a deployment.
 
 ## Quickstart
 
-Prerequisites: Node 20+, pnpm 9+, Python 3.11+. Xcode 15+ optional for the iOS scaffold.
+Run these commands from the repository root. Node 24 supports the web tests
+and the root package pins pnpm 9.0.0. The Python pipeline requires 3.11 or later.
+
+### Web
 
 ```bash
-git clone https://github.com/lawoflarge/rateradar.git
-cd rateradar
-pnpm install
-
-# Web (http://localhost:3000) — works without Supabase via mock-data fallback
+pnpm install --frozen-lockfile
 cd apps/web
-cp .env.example .env.local           # fill in your Supabase keys to use real data
 pnpm dev
-
-# Data pipeline (stdout only by default)
-cd ../../services/data-pipeline
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python -m src.main --bank fed --source mock
-python -m src.main --bank ecb --source mock
-python -m src.main --bank fed --source mock --write   # writes to Supabase (needs RR_DB_URL)
-
-# Pipeline tests
-pytest
 ```
 
-## Tests
+The web app can start without Supabase. It checks eligible database rows
+when configured, then falls back to validated JSON. Without a usable Fed
+forecast, it shows the calendar and an unavailable state. There is no demo
+forecast fallback.
 
-| Suite | Status |
+### Pipeline fixtures
+
+Start a separate shell at the repository root. These commands exercise the
+mock data locally. The midpoint of 4 is a test input only.
+
+```bash
+cd services/data-pipeline
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m src.main --bank fed --source mock --year 2026 --current-rate 4
+python -m src.main --bank ecb --source mock --year 2026
+```
+
+The CLI defaults to mock data. Only mock fixtures accept `--year`, and the CLI
+rejects `--write` with mock data. Keep any local fixture output outside
+`snapshots/`. The Fed path requires a finite target midpoint in percent via
+`--current-rate` or `RR_FED_CURRENT_RATE`. Verify that input against the
+published target range before a market run. After each decision, update
+`published_midpoint` in the Fed fetcher and the matching repository variable.
+The live CLI skips collection when the reference has expired or differs
+from the configuration. The ECB `estr` path checks the deposit rate and
+exits without publishing a forecast.
+
+### Native app
+
+Open `apps/ios/RateRadar.xcodeproj` in Xcode. Select the `RateRadar` scheme
+and an iOS 17 or newer simulator. If the test scheme is missing, run
+`xcodegen generate` from `apps/ios` using [project.yml](apps/ios/project.yml).
+
+## Verification
+
+Run the checks for the surface you changed. Test results are specific to the
+checkout and environment.
+
+| Directory | Checks |
 | --- | --- |
-| Pipeline (`services/data-pipeline/tests`) | green |
-| Probability math (pure) | green |
-| Fed + ECB fetchers (mock integration) | green |
-| Supabase writer | green |
-| Web (Next.js lint + build) | green on `main` |
+| `apps/web` | `pnpm lint`, `pnpm exec tsc --noEmit`, `node --experimental-strip-types --test tests/*.test.mjs`, `pnpm build` |
+| `services/data-pipeline` | With the virtual environment active, run `python -m pytest`. Additional checks include `ruff check src tests`, `black --check src tests` and `mypy src`. |
+| `apps/ios` | Run Product → Test in Xcode with the `RateRadar` scheme and a simulator. |
 
-## Pipeline cron
+## API availability
 
-`.github/workflows/pipeline-cron.yml` runs twice every weekday (18:00 and 22:00 UTC):
+The [web handlers](apps/web/src/app/api) define the following reads.
 
-1. Fetches futures / OIS prices for Fed and ECB.
-2. Computes probabilities (pure functions, fully unit-tested).
-3. Writes a JSON snapshot to `services/data-pipeline/snapshots/{fed,ecb}/`.
-4. Best-effort upserts to Supabase (skipped silently if the project is paused).
-5. Runs `src.diff_engine` to score recent snapshots against `actuals.json` and refresh the content bundle.
-6. Commits the snapshots and derived content back to `main`.
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /api/fed/probabilities` | Consecutive eligible meetings starting with the next decision, or an empty data array |
+| `GET /api/ecb/probabilities` | Empty data array. Use the ECB calendar for decision dates. |
+| `GET /api/meetings/{id}/history?window=60d` | Eligible Fed observations before the scheduled release |
+| `GET /api/status` | HTTP 200 for a usable Fed forecast, HTTP 503 when one is unavailable |
 
-The JSON snapshots are the source of truth: history survives even if the
-Supabase free-tier project is paused.
+The status endpoint measures forecast availability. The calendar and
+historical observations can remain available during a gap.
 
-## Deployment
+## Scheduled data checks
 
-See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for:
-- Vercel env vars and auto-deploy setup
-- Three pipeline-hosting options (GitHub Actions cron, Fly.io, Railway)
-- Activating real market data (Polygon.io / Alpha Vantage / Stooq API key)
-- iOS build + TestFlight steps via Codemagic
+[The pipeline workflow](.github/workflows/pipeline-cron.yml) uses two weekday
+UTC cron entries. In Berlin the scheduled times are **19:00 and 23:00 CET**
+in winter and **20:00 and midnight the following day CEST** in summer.
+Runs and quotes can be delayed. There is no separate meeting-day schedule.
 
-## Contributing
+- The Fed job uses `yfinance` and the configured target midpoint. A successful
+  calculation can update the JSON archive. An empty result preserves the last
+  file, which can still expire.
+- The ECB job checks the published deposit facility rate. It does not create
+  forward probabilities.
+- The CLI supports optional database writes. Some connection outages are
+  recoverable. Missing configuration and strict database checks can fail a run.
+- The workflow can commit changed snapshots and derived content to the
+  triggering branch. A successful run does not guarantee new data.
+  [The outcomes file](services/data-pipeline/actuals.json) has no recorded
+  decisions as of 2026-12-18, so there is no verified accuracy score.
 
-PRs welcome. See [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for the workflow,
-commit convention, and the non-negotiables (in-house probabilities, methodology
-transparency, no scraping).
+## Deployment and contributions
+
+Use `apps/web` as the Vercel project root. Check the current project
+configuration, [CI workflow](.github/workflows/ci.yml) and Xcode scheme
+before releasing. [Deployment notes](docs/DEPLOYMENT.md) contain historical
+setup options. See [Contributing](docs/CONTRIBUTING.md) for the review workflow.
 
 ## License
 
-[MIT](LICENSE) © Levin Schwab.
+[MIT](LICENSE) © Levin Schwab. The license covers the software and its
+documentation. Check third-party data permissions separately.
 
-## Not financial advice
+## Financial information
 
-RateRadar shows what the market is pricing. It does not predict what central
-banks will actually decide. Nothing here is a recommendation to trade, invest,
-or change your financial plans.
+The estimates depend on market inputs and modeling assumptions. Actual
+decisions can differ. Nothing here recommends a trade, investment or change
+to your financial plans.

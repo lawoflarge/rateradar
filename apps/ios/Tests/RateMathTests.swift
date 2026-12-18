@@ -270,3 +270,224 @@ final class RateMathTests: XCTestCase {
         XCTAssertEqual(down.label, "-0.1pp")
     }
 }
+
+final class PolicyCalendarTests: XCTestCase {
+    private func instant(_ timestamp: String) -> Date {
+        ISO8601DateFormatter().date(from: timestamp)!
+    }
+
+    private func fixture(
+        _ day: String, at timestamp: String,
+        bank: BankCode = .fed, rate: Double = 4.125, probability: Double = 1,
+        hike: Double = 0, sourceDate: String? = "2026-12-18"
+    ) -> MeetingProbabilities {
+        let id = "\(bank.rawValue)-\(day)"
+        let rows = [-50, -25, 0, 25, 50].map { (delta: Int) -> Outcome in
+            let label = delta == 0 ? "Hold" : delta > 0 ? "+\(delta)bp" : "\(delta)bp"
+            return Outcome(
+                id: "\(id)-\(delta)", label: label,
+                deltaBps: delta, probability: delta == 0 ? probability : delta == 25 ? hike : 0,
+                postMeetingRate: rate + Double(delta) / 100
+            )
+        }
+        return MeetingProbabilities(
+            meeting: Meeting(id: id, bankCode: bank, meetingDate: day, status: .scheduled),
+            outcomes: rows, snapshotAt: timestamp, sourceDate: sourceDate
+        )
+    }
+
+    private func validated(
+        _ records: [MeetingProbabilities], now: Date, source: String = "json_snapshots",
+        timestamp: String? = nil, ok: Bool = true
+    ) -> [MeetingProbabilities] {
+        let stamp = timestamp ?? records.first?.snapshotAt ?? ""
+        let status = APIStatus(
+            ok: ok, dataSource: source,
+            snapshots: .init(fed: .init(at: stamp, version: nil), ecb: nil),
+            latestSnapshotAt: stamp
+        )
+        return MeetingProbabilitiesResponse(data: records, bank: .fed)
+            .currentFedForecast(status: status, now: now)
+    }
+
+    func testCalendarStaysAvailableWithoutForecasts() throws {
+        let now = instant("2026-12-18T00:01:00Z")
+        XCTAssertTrue(validated([], now: now).isEmpty)
+        let fed = DecisionCalendar.upcoming(.fed, at: now)
+        let ecb = DecisionCalendar.upcoming(.ecb, at: now)
+        XCTAssertEqual(fed.map(\.meetingDate), [
+            "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09",
+            "2027-07-28", "2027-09-15", "2027-11-17",
+        ])
+        XCTAssertEqual(ecb.prefix(8).map(\.meetingDate), [
+            "2027-02-04", "2027-03-18", "2027-04-29", "2027-06-10",
+            "2027-07-22", "2027-09-09", "2027-10-28", "2027-12-16",
+        ])
+        XCTAssertEqual(ecb.last?.meetingDate, "2028-12-07")
+        XCTAssertTrue(DecisionCalendar.upcoming(.fed, at: instant("2027-11-17T19:00:00Z")).isEmpty)
+        XCTAssertTrue(DecisionCalendar.upcoming(.ecb, at: instant("2028-12-07T13:15:00Z")).isEmpty)
+    }
+
+    func testOfficialClocksAndBerlinMidnight() {
+        let first = instant("2026-12-19T13:00:00Z")
+        let fed = DecisionCalendar.upcoming(.fed, at: first)
+        let ecb = DecisionCalendar.upcoming(.ecb, at: first)
+        XCTAssertEqual(fed[0].release, instant("2027-01-27T19:00:00Z"))
+        XCTAssertEqual(fed[1].release, instant("2027-03-17T18:00:00Z"))
+        XCTAssertEqual(fed[2].release, instant("2027-04-28T18:00:00Z"))
+        XCTAssertEqual(ecb[0].release, instant("2027-02-04T13:15:00Z"))
+        XCTAssertEqual(ecb[2].release, instant("2027-04-29T12:15:00Z"))
+        XCTAssertEqual(RateMath.berlinTime(fed[1].release!), "19:00")
+        XCTAssertEqual(RateMath.berlinTime(fed[2].release!), "20:00")
+        XCTAssertEqual(RateMath.berlinDay(instant("2027-03-28T22:03:00Z")), "2027-03-29")
+        XCTAssertEqual(RateMath.daysUntil("2027-03-29", now: instant("2027-03-27T23:01:00Z")), 1)
+        XCTAssertEqual(RateMath.daysUntil("2027-11-01", now: instant("2027-10-30T22:01:00Z")), 1)
+        XCTAssertEqual(RateMath.daysUntil("2027-01-27", now: instant("2027-01-26T23:01:00Z")), 0)
+        XCTAssertNil(RateMath.parseISODay("2027-02-30"))
+        XCTAssertNil(RateMath.parseISODay("2027-03-1"))
+    }
+
+    func testPublishedReferenceRatesStopAtNextAnnouncement() {
+        XCTAssertNil(RateMath.publishedRate(.fed, at: instant("2026-12-10T04:59:59Z")))
+        XCTAssertEqual(RateMath.publishedRate(.fed, at: instant("2026-12-10T05:00:00Z")), 4.125)
+        XCTAssertEqual(RateMath.publishedRate(.fed, at: instant("2026-12-19T12:00:00Z")), 4.125)
+        XCTAssertNil(RateMath.publishedRate(.fed, at: instant("2027-01-27T19:00:00Z")))
+        XCTAssertEqual(RateMath.publishedRate(.ecb, at: instant("2026-12-22T22:59:59Z")), 2.50)
+        XCTAssertEqual(RateMath.publishedRate(.ecb, at: instant("2026-12-22T23:00:00Z")), 2.75)
+        XCTAssertNil(RateMath.publishedRate(.ecb, at: instant("2027-02-04T13:15:00Z")))
+    }
+
+    func testIncompleteAndUnverifiedForecastsStayHidden() {
+        let now = instant("2026-12-19T00:00:00Z")
+        let stamp = "2026-12-18T20:00:00.123+00:00"
+        let first = fixture("2027-01-27", at: stamp)
+        let march = fixture("2027-03-17", at: stamp)
+        let april = fixture("2027-04-28", at: stamp)
+        XCTAssertEqual(validated([first, march], now: now), [first, march])
+        XCTAssertTrue(validated([first], now: now, source: "mock").isEmpty)
+        XCTAssertTrue(validated([first], now: now, ok: false).isEmpty)
+        XCTAssertTrue(validated([first], now: now, timestamp: "2026-12-18T21:00:00Z").isEmpty)
+        XCTAssertTrue(validated([first, april], now: now).isEmpty)
+        XCTAssertTrue(validated([first, first], now: now).isEmpty)
+        XCTAssertTrue(validated([march], now: now).isEmpty)
+        XCTAssertTrue(validated([fixture("2027-01-27", at: stamp, probability: 0.9)], now: now).isEmpty)
+        XCTAssertTrue(validated([fixture("2027-01-27", at: stamp, bank: .ecb)], now: now).isEmpty)
+        XCTAssertTrue(validated([fixture("2027-01-27", at: stamp, rate: 3.625)], now: now).isEmpty)
+        XCTAssertTrue(validated([fixture("2027-01-27", at: "2026-12-15T00:00:00Z")], now: now).isEmpty)
+        XCTAssertTrue(validated([fixture("2027-01-27", at: "2026-12-19T00:01:00Z")], now: now).isEmpty)
+        XCTAssertTrue(validated([fixture("2027-01-27", at: "2026-12-18T20:00:00")], now: now).isEmpty)
+    }
+
+    func testFreshCaptureCannotReplaceMissingQuoteSession() {
+        let stamp = "2026-12-18T20:00:00Z"
+        let now = instant(stamp)
+        let valid = fixture("2027-01-27", at: stamp)
+        let undated = fixture("2027-01-27", at: stamp, sourceDate: nil)
+        let missingLater = fixture("2027-03-17", at: stamp, sourceDate: nil)
+        XCTAssertEqual(validated([valid], now: now), [valid])
+        XCTAssertNil(undated.expiration)
+        XCTAssertTrue(validated([undated], now: now).isEmpty)
+        XCTAssertTrue(validated([undated], now: now, source: "supabase").isEmpty)
+        XCTAssertTrue(validated([valid, missingLater], now: now).isEmpty)
+    }
+
+    func testEveryHoldFollowsThePreviousExpectedRateWithinRounding() {
+        let stamp = "2026-12-18T20:00:00Z"
+        let now = instant(stamp)
+        let first = fixture("2027-01-27", at: stamp, probability: 0.6, hike: 0.4)
+        let march = fixture("2027-03-17", at: stamp, rate: 4.225, probability: 0.8, hike: 0.2)
+        let april = fixture("2027-04-28", at: stamp, rate: 4.275)
+        XCTAssertEqual(validated([first, march, april], now: now), [first, march, april])
+        for rate in [4.2248, 4.2252] {
+            let rounded = fixture("2027-03-17", at: stamp, rate: rate)
+            XCTAssertEqual(validated([first, rounded], now: now), [first, rounded])
+        }
+        for rate in [4.125, 4.22479, 4.22521] {
+            let broken = fixture("2027-03-17", at: stamp, rate: rate)
+            XCTAssertTrue(validated([first, broken], now: now).isEmpty)
+        }
+        let wrongThird = fixture("2027-04-28", at: stamp, rate: 4.225)
+        XCTAssertTrue(validated([first, march, wrongThird], now: now).isEmpty)
+        let wrongFirst = fixture("2027-01-27", at: stamp, rate: 4.1251)
+        XCTAssertTrue(validated([wrongFirst], now: now).isEmpty)
+    }
+
+    func testSourceSessionMustMatchAndExpireAtNewYorkMidnight() {
+        let stamp = "2026-12-17T20:00:00Z"
+        var next = fixture("2027-01-27", at: stamp)
+        var march = fixture("2027-03-17", at: stamp)
+        next.sourceDate = "2026-12-15"
+        march.sourceDate = "2026-12-15"
+        let midnight = instant("2026-12-20T05:00:00Z")
+        XCTAssertEqual(validated([next, march], now: midnight.addingTimeInterval(-1)), [next, march])
+        XCTAssertTrue(validated([next, march], now: midnight).isEmpty)
+        march.sourceDate = "2026-12-16"
+        XCTAssertTrue(validated([next, march], now: midnight.addingTimeInterval(-1)).isEmpty)
+        next.sourceDate = "2026-12-18"
+        XCTAssertTrue(validated([next], now: midnight).isEmpty)
+        next.sourceDate = "2026-12-32"
+        XCTAssertTrue(validated([next], now: midnight).isEmpty)
+    }
+
+    func testSourceSessionMustBeAfterPreviousDecisionDay() {
+        var march = fixture("2027-03-17", at: "2027-01-28T15:00:00Z")
+        let now = instant("2027-01-28T15:05:00Z")
+        march.sourceDate = "2027-01-27"
+        XCTAssertTrue(validated([march], now: now).isEmpty)
+        march.sourceDate = "2027-01-28"
+        XCTAssertEqual(validated([march], now: now), [march])
+    }
+
+    func testHistoryKeepsOnlyValidPointsBeforeDecisionInAbsoluteOrder() throws {
+        let meeting = try XCTUnwrap(DecisionCalendar.meeting(id: "FED-2027-01-27"))
+        let now = instant("2027-01-28T12:00:00Z")
+        let first = ProbabilityPoint(snapshotAt: "2027-01-27T18:14:00Z", probability: 0.4)
+        let second = ProbabilityPoint(snapshotAt: "2027-01-27T13:59:59-05:00", probability: 0.6)
+        let data = ProbabilitySeries(outcomeId: "hold", label: "Hold", deltaBps: 0, series: [
+            second, first,
+            .init(snapshotAt: "2027-01-27T19:00:00Z", probability: 0.8),
+            .init(snapshotAt: "2027-01-27T18:50:00Z", probability: 1.1),
+            .init(snapshotAt: "2026-11-15T12:00:00Z", probability: 0.7),
+            .init(snapshotAt: "invalid date", probability: 0.9),
+        ])
+        let history = ProbabilitySeriesResponse(data: [data], windowDays: 60)
+        XCTAssertEqual(history.history(for: meeting, now: now).first?.series, [first, second])
+        XCTAssertEqual(history.history(for: meeting, now: first.date!).first?.series, [first])
+        XCTAssertTrue(ProbabilitySeriesResponse(data: [data, data], windowDays: 60)
+            .history(for: meeting, now: now).isEmpty)
+        let ecb = try XCTUnwrap(DecisionCalendar.meeting(id: "ECB-2027-02-04"))
+        XCTAssertTrue(history.history(for: ecb, now: now).isEmpty)
+    }
+
+    func testCalendarDayComparisonAfterSpringClockChange() throws {
+        let data = ProbabilitySeries(outcomeId: "hold", label: "Hold", deltaBps: 0, series: [
+            .init(snapshotAt: "2027-03-19T11:00:00Z", probability: 0.3),
+            .init(snapshotAt: "2027-03-22T11:00:00Z", probability: 0.5),
+            .init(snapshotAt: "2027-03-29T10:00:00Z", probability: 0.6),
+        ])
+        let move = try XCTUnwrap(RateMath.computeMovements(history: [data])?.byLabel["Hold"])
+        XCTAssertEqual(move.windowDays, 7)
+        XCTAssertEqual(move.deltaPp, 10, accuracy: 0.01)
+        XCTAssertEqual(RateMath.berlinISOTime(instant("2027-03-22T11:00:00Z")), "2027-03-22T12:00:00.000+01:00")
+        XCTAssertEqual(RateMath.berlinISOTime(instant("2027-03-29T10:00:00Z")), "2027-03-29T12:00:00.000+02:00")
+    }
+
+    func testTimestampParserRejectsMalformedDates() {
+        XCTAssertNil(RateMath.parseTimestamp("2027-02-29T18:00:00Z"))
+        XCTAssertNil(RateMath.parseTimestamp("2027-01-27T18:45:00Zjunk"))
+        XCTAssertNil(RateMath.parseTimestamp("2027-01-27T18:45:00"))
+        XCTAssertEqual(RateMath.parseTimestamp("2027-01-27T13:00:00-05:00"), instant("2027-01-27T18:00:00Z"))
+    }
+
+    func testWholeChainExpiresAtDecision() {
+        let stamp = "2027-01-27T18:58:00Z"
+        let jan = fixture("2027-01-27", at: stamp, sourceDate: "2027-01-26")
+        let mar = fixture("2027-03-17", at: stamp, sourceDate: "2027-01-26")
+        let now = instant("2027-01-27T19:00:00Z")
+        XCTAssertEqual(validated([jan, mar], now: now.addingTimeInterval(-1)), [jan, mar])
+        XCTAssertTrue(validated([jan, mar], now: now).isEmpty)
+        XCTAssertTrue(validated([mar], now: now).isEmpty)
+        let fresh = fixture("2027-03-17", at: "2027-01-28T15:00:00Z", sourceDate: "2027-01-28")
+        XCTAssertEqual(validated([fresh], now: instant("2027-01-28T15:00:02Z")), [fresh])
+    }
+}

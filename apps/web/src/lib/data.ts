@@ -1,24 +1,8 @@
-/**
- * Data-access layer for meeting probabilities.
- *
- * Tries Supabase first (if env vars are configured); falls back to built-in
- * mock data so dev / CI / first deploys never break. The fallback also covers
- * the "Supabase reachable but empty" case, handy before the pipeline runs.
- */
-
-import { MOCK_FED_PROBABILITIES } from "./mock-data";
-import {
-  loadJsonHistory,
-  loadJsonSnapshot,
-  loadJsonSnapshotById,
-} from "./snapshots";
+import { cache } from "react";
+import { berlinDate, decisionTimeMs } from "./policy-rates";
+import { currentFedCurve, fedHistory, isFedDate, loadJsonHistory, loadJsonSnapshot } from "./snapshots";
 import { getSupabase } from "./supabase";
-import type {
-  BankCode,
-  MeetingProbabilities,
-  Outcome,
-  ProbabilitySeries,
-} from "./types";
+import type { BankCode, MeetingProbabilities, ProbabilitySeries } from "./types";
 
 function hasSupabaseConfig(): boolean {
   return Boolean(
@@ -27,252 +11,136 @@ function hasSupabaseConfig(): boolean {
   );
 }
 
-/**
- * Resolve the right fallback when Supabase is empty or unreachable.
- * Tries the git-committed JSON snapshot first, then falls through to the
- * hard-coded mock data (FED only, ECB returns empty).
- */
-async function fallbackFor(bankCode: BankCode): Promise<MeetingProbabilities[]> {
-  const fromJson = await loadJsonSnapshot(bankCode);
-  if (fromJson && fromJson.length > 0) return fromJson;
-  return bankCode === "FED" ? MOCK_FED_PROBABILITIES : [];
-}
-
 interface LatestProbabilityRow {
   outcome_id: string;
   meeting_id: string;
   label: string;
   delta_bps: number;
-  bank_id: string;
-  meeting_date: string;
   probability: number | null;
   snapshot_at: string | null;
+  post_meeting_rate?: number;
+  source?: string;
+  source_date?: string;
 }
 
-interface MeetingRow {
-  id: string;
-  meeting_date: string;
-  status: "scheduled" | "in_progress" | "completed" | "cancelled";
-  bank_id: string;
-  central_banks: { code: "FED" | "ECB" } | null;
+interface Forecast {
+  meetings: MeetingProbabilities[];
+  supabase: "configured" | "missing_env" | "error";
+  source: "supabase" | "json_snapshots" | "none";
+  version: string | null;
 }
 
-/**
- * Fetch current probability snapshot for each upcoming (future) scheduled meeting
- * of the given bank. Returns mock data for FED if Supabase isn't configured or
- * the query errors; returns empty for ECB in those cases (no ECB mock yet).
- */
-export async function getProbabilities(
-  bankCode: BankCode,
-): Promise<MeetingProbabilities[]> {
-  if (!hasSupabaseConfig()) return fallbackFor(bankCode);
+async function databaseForecast(): Promise<MeetingProbabilities[]> {
+  const supabase = getSupabase();
+  const { data: meetings, error: meetingError } = await supabase
+    .from("meetings")
+    .select("id, meeting_date, central_banks!inner(code)")
+    .eq("central_banks.code", "FED")
+    .eq("status", "scheduled")
+    .gte("meeting_date", berlinDate())
+    .order("meeting_date", { ascending: true });
+  if (meetingError) throw meetingError;
+  if (!meetings?.length) return [];
 
-  try {
-    const supabase = getSupabase();
+  const { data: rows, error } = await supabase
+    .from("latest_probabilities")
+    .select("*")
+    .in("meeting_id", meetings.map((m) => m.id));
+  if (error) throw error;
 
-    // 1. Grab upcoming meetings for this bank
-    const todayISO = new Date().toISOString().slice(0, 10);
-    const { data: meetings, error: mErr } = await supabase
-      .from("meetings")
-      .select("id, meeting_date, status, bank_id, central_banks!inner(code)")
-      .eq("central_banks.code", bankCode)
-      .eq("status", "scheduled")
-      .gte("meeting_date", todayISO)
-      .order("meeting_date", { ascending: true });
-
-    if (mErr || !meetings || meetings.length === 0) {
-      return fallbackFor(bankCode);
-    }
-
-    // 2. For each meeting, pull its outcomes + latest snapshot via the view
-    const typedMeetings = meetings as unknown as MeetingRow[];
-    const meetingIds = typedMeetings.map((m) => m.id);
-
-    const { data: probs, error: pErr } = await supabase
-      .from("latest_probabilities")
-      .select("*")
-      .in("meeting_id", meetingIds);
-
-    if (pErr || !probs) {
-      return fallbackFor(bankCode);
-    }
-
-    // 3. Group by meeting
-    const typedProbs = probs as LatestProbabilityRow[];
-    const byMeeting = new Map<string, LatestProbabilityRow[]>();
-    for (const row of typedProbs) {
-      const list = byMeeting.get(row.meeting_id) ?? [];
-      list.push(row);
-      byMeeting.set(row.meeting_id, list);
-    }
-
-    const result: MeetingProbabilities[] = typedMeetings.map((m) => {
-      const rows = (byMeeting.get(m.id) ?? []).sort(
-        (a, b) => a.delta_bps - b.delta_bps,
-      );
-      const outcomes: Outcome[] = rows.map((r) => ({
-        id: r.outcome_id,
-        label: r.label,
-        delta_bps: r.delta_bps,
-        probability: r.probability ?? 0,
-        post_meeting_rate: 0, // post-meeting rate isn't stored in DB yet; computed by pipeline
-      }));
-      const latestSnap = rows.reduce(
-        (acc, r) => (r.snapshot_at && (!acc || r.snapshot_at > acc) ? r.snapshot_at : acc),
-        "",
-      );
-      return {
-        meeting: {
-          id: m.id,
-          bank_code: m.central_banks?.code ?? bankCode,
-          meeting_date: m.meeting_date,
-          status: m.status,
-        },
-        snapshot_at: latestSnap || new Date().toISOString(),
-        outcomes,
-      };
-    });
-
-    // Filter to only meetings that have at least one non-zero probability,
-    // avoiding empty rows when data hasn't flowed yet for a given meeting.
-    const nonEmpty = result.filter((r) =>
-      r.outcomes.some((o) => o.probability > 0),
-    );
-    return nonEmpty.length > 0 ? nonEmpty : await fallbackFor(bankCode);
-  } catch {
-    return fallbackFor(bankCode);
+  const byMeeting = new Map<string, LatestProbabilityRow[]>();
+  for (const row of (rows ?? []) as LatestProbabilityRow[]) {
+    const list = byMeeting.get(row.meeting_id) ?? [];
+    list.push(row);
+    byMeeting.set(row.meeting_id, list);
   }
+
+  const result: MeetingProbabilities[] = [];
+  for (const { id, meeting_date } of meetings) {
+    const group = byMeeting.get(id);
+    const snapshot_at = group?.[0]?.snapshot_at;
+    const sourceDate = group?.[0]?.source_date;
+    if (!group || !snapshot_at) continue;
+    // The view can contain nulls, mixed runs, or no post-meeting rates.
+    // Incomplete data falls through to the published JSON, never to zeroes.
+    const outcomes = [];
+    for (const row of group) {
+      if (row.source !== "pipeline" || row.source_date !== sourceDate ||
+          row.snapshot_at !== snapshot_at || row.probability == null ||
+          row.post_meeting_rate == null) break;
+      outcomes.push({
+        id: row.outcome_id,
+        label: row.label,
+        delta_bps: row.delta_bps,
+        probability: row.probability,
+        post_meeting_rate: row.post_meeting_rate,
+      });
+    }
+    if (outcomes.length !== group.length) continue;
+    result.push({
+      meeting: { id, bank_code: "FED", meeting_date, status: "scheduled" },
+      snapshot_at,
+      ...(sourceDate != null && { source_date: sourceDate }),
+      outcomes: outcomes.sort((a, b) => a.delta_bps - b.delta_bps),
+    });
+  }
+  return currentFedCurve(result);
 }
 
-/** Keep built-in demo meetings out of the public pages and sitemap. */
+/** Share one read between metadata, page and context within a server render.
+ * The next request still checks the current release and freshness cutoffs. */
+export const getFedForecast = cache(async (): Promise<Forecast> => {
+  let supabase: Forecast["supabase"] = "missing_env";
+  if (hasSupabaseConfig()) {
+    try {
+      const meetings = await databaseForecast();
+      supabase = "configured";
+      if (meetings.length) return { meetings, supabase, source: "supabase", version: null };
+    } catch {
+      supabase = "error";
+    }
+  }
+  const snapshot = await loadJsonSnapshot();
+  return snapshot
+    ? { ...snapshot, supabase, source: "json_snapshots" }
+    : { meetings: [], supabase, source: "none", version: null };
+});
+
 export async function getFedProbabilities(): Promise<MeetingProbabilities[]> {
-  const meetings = await getProbabilities("FED");
-  return meetings === MOCK_FED_PROBABILITIES ? [] : meetings;
+  return (await getFedForecast()).meetings;
 }
 
-/** ECB counterpart. */
-export const getEcbProbabilities = (): Promise<MeetingProbabilities[]> =>
-  getProbabilities("ECB");
-
-/**
- * From a set of meeting snapshots, pick the soonest upcoming one (meeting_date
- * today or later), or null if none are upcoming. `getProbabilities` already
- * returns only future scheduled meetings sorted ascending, but this stays
- * robust against the JSON-fallback path, which may be unsorted.
- */
-export function pickNextMeeting(
-  meetings: MeetingProbabilities[],
-): MeetingProbabilities | null {
-  const todayISO = new Date().toISOString().slice(0, 10);
-  const upcoming = meetings
-    .filter((m) => m.meeting.meeting_date >= todayISO)
-    .sort((a, b) => (a.meeting.meeting_date < b.meeting.meeting_date ? -1 : 1));
-  return upcoming[0] ?? null;
+export async function getProbabilities(bank: BankCode): Promise<MeetingProbabilities[]> {
+  // ECB data is a calendar and published policy rates only.
+  return bank === "FED" ? getFedProbabilities() : [];
 }
 
-/**
- * Given a meeting's bank + date, return the prior and next meetings (same bank)
- * from the already-scheduled set. Used for the "path context" on detail pages.
- */
-export async function getMeetingContext(
-  meetingId: string,
-): Promise<{
-  prior: MeetingProbabilities | null;
-  next: MeetingProbabilities | null;
-}> {
-  const current = await getMeetingById(meetingId);
-  if (!current) return { prior: null, next: null };
+/** Calendar links use a stable date even when a database run has UUIDs. */
+function matchesMeeting({ meeting }: MeetingProbabilities, id: string) {
+  return meeting.id === id || `FED-${meeting.meeting_date}` === id;
+}
 
-  const sameBankAll = await getProbabilities(current.meeting.bank_code);
-  const sameBankAllWithHistory = sameBankAll.concat(
-    // Include past meetings for prior lookup, since getProbabilities only returns
-    // upcoming, but we want the immediately-preceding meeting too when known.
-    [],
-  );
-
-  const sorted = [...sameBankAllWithHistory].sort((a, b) =>
-    a.meeting.meeting_date < b.meeting.meeting_date ? -1 : 1,
-  );
-  const idx = sorted.findIndex((m) => m.meeting.id === meetingId);
-  if (idx === -1) return { prior: null, next: null };
-
+export async function getMeetingContext(meetingId: string) {
+  const meetings = await getFedProbabilities();
+  const index = meetings.findIndex((m) => matchesMeeting(m, meetingId));
   return {
-    prior: idx > 0 ? sorted[idx - 1] : null,
-    next: idx < sorted.length - 1 ? sorted[idx + 1] : null,
+    prior: index > 0 ? meetings[index - 1] : null,
+    next: index >= 0 ? meetings[index + 1] ?? null : null,
   };
 }
 
-/**
- * Fetch a single meeting's current probability snapshot by UUID.
- * Returns null if not found (used by dynamic meeting detail page to trigger 404).
- */
-export async function getMeetingById(
-  meetingId: string,
-): Promise<MeetingProbabilities | null> {
-  if (!hasSupabaseConfig()) {
-    const fromJson = await loadJsonSnapshotById(meetingId);
-    if (fromJson) return fromJson;
-    return (
-      MOCK_FED_PROBABILITIES.find((m) => m.meeting.id === meetingId) ?? null
-    );
-  }
-
-  try {
-    const supabase = getSupabase();
-
-    const { data: meeting, error: mErr } = await supabase
-      .from("meetings")
-      .select("id, meeting_date, status, bank_id, central_banks!inner(code)")
-      .eq("id", meetingId)
-      .maybeSingle();
-    if (mErr || !meeting) {
-      const fromJson = await loadJsonSnapshotById(meetingId);
-      if (fromJson) return fromJson;
-      return null;
-    }
-
-    const typed = meeting as unknown as MeetingRow;
-
-    const { data: probs, error: pErr } = await supabase
-      .from("latest_probabilities")
-      .select("*")
-      .eq("meeting_id", meetingId)
-      .order("delta_bps", { ascending: true });
-    if (pErr || !probs) return null;
-
-    const typedProbs = probs as LatestProbabilityRow[];
-    const outcomes: Outcome[] = typedProbs.map((r) => ({
-      id: r.outcome_id,
-      label: r.label,
-      delta_bps: r.delta_bps,
-      probability: r.probability ?? 0,
-      post_meeting_rate: 0,
-    }));
-    const latestSnap = typedProbs.reduce(
-      (acc, r) => (r.snapshot_at && (!acc || r.snapshot_at > acc) ? r.snapshot_at : acc),
-      "",
-    );
-
-    return {
-      meeting: {
-        id: typed.id,
-        bank_code: typed.central_banks?.code ?? "FED",
-        meeting_date: typed.meeting_date,
-        status: typed.status,
-      },
-      snapshot_at: latestSnap || new Date().toISOString(),
-      outcomes,
-    };
-  } catch {
-    return null;
-  }
+/** Only current data belongs in a forecast or preview. History is read separately. */
+export async function getMeetingById(meetingId: string): Promise<MeetingProbabilities | null> {
+  if (meetingId.startsWith("ECB-")) return null;
+  const meetings = await getFedProbabilities();
+  return meetings.find((m) => matchesMeeting(m, meetingId)) ?? null;
 }
 
-interface HistoryRow {
-  outcome_id: string;
-  snapshot_at: string;
-  probability: number;
-  outcomes: { label: string; delta_bps: number } | null;
+interface HistoryOutcome {
+  id: string;
+  label: string;
+  delta_bps: number;
+  meetings: { meeting_date: string };
 }
 
 /**
@@ -286,7 +154,8 @@ export async function getMeetingHistory(
   meetingId: string,
   windowDays = 60,
 ): Promise<ProbabilitySeries[]> {
-  if (!hasSupabaseConfig()) {
+  if (meetingId.startsWith("ECB-")) return [];
+  if (meetingId.startsWith("FED-") || !hasSupabaseConfig()) {
     return loadJsonHistory(meetingId, windowDays);
   }
 
@@ -297,44 +166,35 @@ export async function getMeetingHistory(
     // 1. Get all outcomes for this meeting (we need labels + delta_bps)
     const { data: outcomes, error: oErr } = await supabase
       .from("outcomes")
-      .select("id, label, delta_bps")
+      .select("id, label, delta_bps, meetings!inner(meeting_date, central_banks!inner(code))")
       .eq("meeting_id", meetingId)
+      .eq("meetings.central_banks.code", "FED")
       .order("delta_bps", { ascending: true });
-    if (oErr || !outcomes) return loadJsonHistory(meetingId, windowDays);
+    if (oErr || !outcomes?.length) return [];
 
-    // 2. Get all snapshots for those outcomes in the window
-    const outcomeIds = outcomes.map((o) => o.id as string);
+    const definitions = outcomes as unknown as HistoryOutcome[];
+    const date = definitions[0].meetings.meeting_date;
+    if (!isFedDate(date)) return [];
+    const release = new Date(decisionTimeMs("FED", date)).toISOString();
+    const byId = new Map(definitions.map((o) => [o.id, o]));
     const { data: snaps, error: sErr } = await supabase
       .from("probability_snapshots")
-      .select("outcome_id, snapshot_at, probability, outcomes!inner(label, delta_bps)")
-      .in("outcome_id", outcomeIds)
+      .select("outcome_id, snapshot_at, probability, source")
+      .in("outcome_id", [...byId.keys()])
+      .in("source", ["pipeline", "backfill"])
       .gte("snapshot_at", since)
+      .lte("snapshot_at", new Date().toISOString())
+      .lt("snapshot_at", release)
       .order("snapshot_at", { ascending: true });
-    if (sErr || !snaps) return loadJsonHistory(meetingId, windowDays);
+    if (sErr || !snaps) return [];
 
-    const typedSnaps = snaps as unknown as HistoryRow[];
-
-    // 3. Group by outcome_id
-    const series: ProbabilitySeries[] = outcomes.map((o) => {
-      const points = typedSnaps
-        .filter((s) => s.outcome_id === o.id)
-        .map((s) => ({
-          snapshot_at: s.snapshot_at,
-          probability: s.probability,
-        }));
-      return {
-        outcome_id: o.id as string,
-        label: o.label as string,
-        delta_bps: o.delta_bps as number,
-        series: points,
-      };
+    const rows = snaps.flatMap((snap) => {
+      const outcome = byId.get(snap.outcome_id);
+      if (!outcome) return [];
+      return [{ ...snap, label: outcome.label, delta_bps: outcome.delta_bps }];
     });
-
-    if (series.every((s) => s.series.length === 0)) {
-      return loadJsonHistory(meetingId, windowDays);
-    }
-    return series;
+    return fedHistory(date, rows, windowDays, "database");
   } catch {
-    return loadJsonHistory(meetingId, windowDays);
+    return [];
   }
 }

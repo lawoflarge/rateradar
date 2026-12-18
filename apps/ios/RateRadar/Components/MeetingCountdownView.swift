@@ -1,52 +1,98 @@
 import SwiftUI
 
-/// Port of apps/web/src/components/MeetingCountdown.tsx.
-///
-/// Countdown to a meeting date, anchored to UTC midnight so the day-count is
-/// identical for every viewer regardless of their local timezone (Fed/ECB
-/// dates are calendar dates). The web refreshes on a 60s interval — mirrored
-/// here with `TimelineView(.periodic)`. Color is inherited from the parent
-/// (the web span carries no color class; every usage wraps it in
-/// `text-ink-mute`).
 struct MeetingCountdownView: View {
-    let meetingDate: String // ISO date (YYYY-MM-DD)
+    let meeting: Meeting
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            let parts = Self.computeLabel(meetingDate: meetingDate, now: context.date)
-            Text(parts.prefix).font(.rrSans(16))
-                + Text(parts.value).font(.rrMono(16))
-                + Text(parts.suffix).font(.rrSans(16))
+        TimelineView(.everyMinute) { context in
+            if let release = meeting.release,
+               let days = RateMath.daysUntil(meeting.meetingDate, now: context.date) {
+                let day = days == 0 ? "Today" : days == 1 ? "Tomorrow" : "In \(days) days"
+                Text(release > context.date
+                     ? "\(day) · \(RateMath.berlinTime(release)) Berlin time"
+                     : "Scheduled release time has passed")
+                    .font(.rrMono(14))
+            }
         }
     }
+}
 
-    struct LabelParts: Equatable {
-        let prefix: String
-        let value: String
-        let suffix: String
+/// The same independent schedule powers both bank hubs, the dashboard and reminders.
+struct DecisionList: View {
+    @Environment(Router.self) private var router
+    let meetings: [Meeting]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if meetings.isEmpty {
+                Text("No further dates in this edition of the calendar.")
+                    .font(.rrSans(16))
+                    .foregroundStyle(RR.inkSoft)
+            }
+            ForEach(meetings) { meeting in
+                Button {
+                    router.navigate(.meeting(meeting.id))
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("\(meeting.bankCode.shortName) · \(RateMath.shortDateYear(meeting.meetingDate))")
+                                .font(.rrSerif(23, weight: .medium))
+                                .foregroundStyle(RR.ink)
+                            MeetingCountdownView(meeting: meeting)
+                                .foregroundStyle(RR.inkSoft)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").foregroundStyle(RR.cut)
+                    }
+                    .padding(.vertical, 16)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                RRRule(tone: .soft)
+            }
+        }
+    }
+}
+
+/// Dated references remain useful offline. The current label expires with each decision.
+struct PolicyReferenceView: View {
+    let bank: BankCode
+    let now: Date
+
+    private var decisionURL: URL {
+        bank == .fed
+            ? URL(string: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a1.htm")!
+            : URL(string: "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html")!
     }
 
-    /// computeLabel from MeetingCountdown.tsx:
-    /// `days = max(0, ceil((target − now) / 1 day))` against UTC midnight.
-    static func computeLabel(meetingDate: String, now: Date = Date()) -> LabelParts {
-        guard let target = RateMath.parseISODay(meetingDate) else {
-            return LabelParts(prefix: "", value: "", suffix: "")
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(bank == .fed ? "Fed target range" : "ECB deposit facility rate")
+            if let rate = RateMath.publishedRate(bank, at: now) {
+                Text(bank == .fed ? "4.00% to 4.25%" : String(format: "%.2f%%", rate))
+                    .font(.rrSerif(32, weight: .medium))
+                    .foregroundStyle(RR.ink)
+            } else {
+                Text("Current rate unavailable")
+                    .font(.rrSans(17, weight: .medium))
+            }
+            Text(bank == .fed
+                 ? "On December 9, 2026, the Fed set a 4.00% to 4.25% target range effective the next day."
+                 : "The ECB announced an increase from 2.50% to 2.75% effective December 23, 2026.")
+                .font(.rrSans(16))
+                .foregroundStyle(RR.inkSoft)
+            Link(bank == .fed ? "Fed statement · Dec 9, 2026 ↗" : "ECB decision · Dec 17, 2026 ↗",
+                 destination: decisionURL)
+                .font(.rrSans(14, weight: .medium))
+                .foregroundStyle(RR.hold)
         }
-        let days = max(0, Int(ceil(target.timeIntervalSince(now) / 86_400)))
-        if days == 0 { return LabelParts(prefix: "", value: "", suffix: "Today") }
-        if days == 1 { return LabelParts(prefix: "", value: "", suffix: "Tomorrow") }
-        return LabelParts(prefix: "in ", value: String(days), suffix: " days")
     }
 }
 
 #Preview {
-    VStack(alignment: .leading, spacing: 12) {
-        MeetingCountdownView(meetingDate: "2026-07-29")
-        MeetingCountdownView(meetingDate: "2026-06-13")
-        MeetingCountdownView(meetingDate: "2026-06-12")
+    VStack(alignment: .leading) {
+        DecisionList(meetings: Array(DecisionCalendar.upcoming(.fed, at: Date()).prefix(2)))
+        PolicyReferenceView(bank: .ecb, now: Date())
     }
-    .foregroundStyle(RR.inkMute)
-    .padding(24)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(RR.cream)
+    .environment(Router())
 }

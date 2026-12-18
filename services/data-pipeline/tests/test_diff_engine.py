@@ -14,6 +14,28 @@ def test_module_imports():
     from src import diff_engine  # noqa: F401
 
 
+def _distribution(hold: float, timestamp: str = "") -> list[dict]:
+    """The producer includes all five outcomes, even at zero probability."""
+    rows = []
+    for delta in (0, -25, -50, 25, 50):
+        row = {
+            "outcome_label": "Hold" if not delta else f"{delta:+d}bp",
+            "probability": {0: hold, -25: 1 - hold}.get(delta, 0),
+            "post_meeting_rate": 4.375 + delta / 100,
+            "source_date": timestamp[:10] if timestamp else "2026-05-19",
+        }
+        if timestamp:
+            row.update(
+                delta_bps=delta,
+                snapshot_at=timestamp,
+                estimation_basis="forward-implied (test curve)",
+            )
+        else:
+            row.update(meeting_date="2026-06-17", outcome_delta_bps=delta)
+        rows.append(row)
+    return rows
+
+
 def test_load_snapshot_missing_returns_none(tmp_path: Path):
     from src.diff_engine import load_snapshot
 
@@ -29,17 +51,10 @@ def test_load_snapshot_parses_real_shape(tmp_path: Path):
         json.dumps(
             {
                 "bank_code": "FED",
+                "estimation_basis": "forward-implied (test curve)",
                 "snapshot_at": "2026-05-19T23:12:32+00:00",
                 "methodology_version": "1.0.0",
-                "rows": [
-                    {
-                        "meeting_date": "2026-06-17",
-                        "outcome_label": "Hold",
-                        "outcome_delta_bps": 0,
-                        "probability": 0.446,
-                        "post_meeting_rate": 4.375,
-                    }
-                ],
+                "rows": _distribution(0.446),
             }
         ),
         encoding="utf-8",
@@ -49,7 +64,7 @@ def test_load_snapshot_parses_real_shape(tmp_path: Path):
     assert snap is not None
     assert snap.bank_code == "FED"
     assert snap.snapshot_at == "2026-05-19T23:12:32+00:00"
-    assert len(snap.rows) == 1
+    assert len(snap.rows) == 5
     assert snap.rows[0].meeting_date == "2026-06-17"
     assert snap.rows[0].outcome_delta_bps == 0
     assert snap.rows[0].probability == pytest.approx(0.446)
@@ -97,22 +112,8 @@ def test_load_series_parses_nested_shape(tmp_path: Path):
             {
                 "bank_code": "FED",
                 "series": {
-                    "2026-06-17": [
-                        {
-                            "snapshot_at": "2026-05-19T22:00:00+00:00",
-                            "outcome_label": "Hold",
-                            "delta_bps": 0,
-                            "probability": 0.45,
-                            "post_meeting_rate": 4.375,
-                        },
-                        {
-                            "snapshot_at": "2026-05-20T22:00:00+00:00",
-                            "outcome_label": "Hold",
-                            "delta_bps": 0,
-                            "probability": 0.55,
-                            "post_meeting_rate": 4.375,
-                        },
-                    ]
+                    "2026-06-17": _distribution(0.45, "2026-05-19T22:00:00+00:00")
+                    + _distribution(0.55, "2026-05-20T22:00:00+00:00")
                 },
             }
         ),
@@ -122,11 +123,11 @@ def test_load_series_parses_nested_shape(tmp_path: Path):
     series = load_series(tmp_path, "FED")
     assert list(series.keys()) == ["2026-06-17"]
     points = series["2026-06-17"]
-    assert len(points) == 2
+    assert len(points) == 10
     assert points[0].snapshot_at == "2026-05-19T22:00:00+00:00"
     assert points[0].delta_bps == 0
     assert points[0].probability == pytest.approx(0.45)
-    assert points[1].probability == pytest.approx(0.55)
+    assert points[5].probability == pytest.approx(0.55)
 
 
 def test_load_series_missing_returns_empty_dict(tmp_path: Path):
@@ -223,7 +224,8 @@ def test_compute_brief_picks_largest_abs_shift_as_headline():
 
     brief = compute_brief(fed_snap, ecb_snap, fed_series, ecb_series, now=now)
 
-    assert brief["date"] == "2026-05-20"
+    # 22:00 UTC is midnight the next day in Berlin in May.
+    assert brief["date"] == "2026-05-21"
     assert brief["headline"] is not None
     assert abs(brief["headline"]["delta_pp"]) == pytest.approx(10.0, abs=0.1)
     assert brief["headline"]["meeting_id"] == "FED-2026-06-17"
@@ -426,20 +428,7 @@ def test_render_embed_svg_contains_expected_substrings():
     snap = _make_snapshot(
         "FED",
         "2026-05-20T22:00:00+00:00",
-        [
-            {
-                "meeting_date": "2026-06-17",
-                "outcome_label": "Hold",
-                "outcome_delta_bps": 0,
-                "probability": 0.55,
-            },
-            {
-                "meeting_date": "2026-06-17",
-                "outcome_label": "-25bp",
-                "outcome_delta_bps": -25,
-                "probability": 0.45,
-            },
-        ],
+        _distribution(0.55),
     )
     series = {
         "2026-06-17": [
@@ -482,17 +471,10 @@ def test_run_writes_all_expected_files(tmp_path: Path):
         json.dumps(
             {
                 "bank_code": "FED",
+                "estimation_basis": "forward-implied (test curve)",
                 "snapshot_at": "2026-05-20T22:00:00+00:00",
                 "methodology_version": "1.0.0",
-                "rows": [
-                    {
-                        "meeting_date": "2026-06-17",
-                        "outcome_label": "Hold",
-                        "outcome_delta_bps": 0,
-                        "probability": 0.55,
-                        "post_meeting_rate": 4.375,
-                    }
-                ],
+                "rows": _distribution(0.55),
             }
         ),
         encoding="utf-8",
@@ -502,22 +484,8 @@ def test_run_writes_all_expected_files(tmp_path: Path):
             {
                 "bank_code": "FED",
                 "series": {
-                    "2026-06-17": [
-                        {
-                            "snapshot_at": "2026-05-19T04:00:00+00:00",
-                            "outcome_label": "Hold",
-                            "delta_bps": 0,
-                            "probability": 0.45,
-                            "post_meeting_rate": 4.375,
-                        },
-                        {
-                            "snapshot_at": "2026-05-20T22:00:00+00:00",
-                            "outcome_label": "Hold",
-                            "delta_bps": 0,
-                            "probability": 0.55,
-                            "post_meeting_rate": 4.375,
-                        },
-                    ]
+                    "2026-06-17": _distribution(0.45, "2026-05-19T04:00:00+00:00")
+                    + _distribution(0.55, "2026-05-20T22:00:00+00:00")
                 },
             }
         ),
@@ -552,13 +520,13 @@ def test_run_writes_all_expected_files(tmp_path: Path):
     )
 
     # Brief
-    assert (content_dir / "briefs" / "2026-05-20.json").exists()
-    brief = json.loads((content_dir / "briefs" / "2026-05-20.json").read_text(encoding="utf-8"))
-    assert brief["date"] == "2026-05-20"
+    assert (content_dir / "briefs" / "2026-05-21.json").exists()
+    brief = json.loads((content_dir / "briefs" / "2026-05-21.json").read_text(encoding="utf-8"))
+    assert brief["date"] == "2026-05-21"
     # Brief index
     assert (content_dir / "briefs" / "index.json").exists()
     index = json.loads((content_dir / "briefs" / "index.json").read_text(encoding="utf-8"))
-    assert any(b["date"] == "2026-05-20" for b in index["briefs"])
+    assert any(b["date"] == "2026-05-21" for b in index["briefs"])
     # Per-meeting timeline
     timeline_path = content_dir / "meetings" / "FED-2026-06-17" / "timeline.json"
     assert timeline_path.exists()

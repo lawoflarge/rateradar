@@ -10,7 +10,7 @@ struct ImpliedRateCurveView: View {
     let snapshots: [MeetingProbabilities]
     let startingRate: Double
     let bankLabel: String
-    var anchorLabel: String = "Now"
+    var anchorLabel: String = "Start"
 
     var body: some View {
         // Web: `if (snapshots.length === 0) return null;`
@@ -35,7 +35,7 @@ struct ImpliedRateCurveView: View {
                     .tracking(0.4)
                     .foregroundStyle(RR.inkMute)
 
-                Text("\(bankLabel). Expected rate at each upcoming meeting, derived from today's probability distribution.")
+                Text("\(bankLabel). Expected rate at each upcoming meeting, derived from the available Fed estimates.")
                     .font(.rrSans(14))
                     .foregroundStyle(RR.inkMute)
                     .padding(.top, 4)

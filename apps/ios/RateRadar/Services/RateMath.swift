@@ -6,11 +6,25 @@ import Foundation
 enum RateMath {
     // MARK: - Policy rates (lib/policy-rates.ts)
 
-    static let currentPolicyRates: [BankCode: Double] = [.fed: 3.625, .ecb: 2.0]
-    static let currentPolicyRateLabels: [BankCode: String] = [
-        .fed: "Fed Funds target range 3.50–3.75%",
-        .ecb: "ECB Deposit Facility Rate 2.00%",
-    ]
+    /// Dated references, never evergreen defaults. Stop at the next scheduled decision.
+    /// https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a1.htm
+    /// https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp261217~97b834c192.en.html
+    static func publishedRate(_ bank: BankCode, at now: Date) -> Double? {
+        let day = berlinDay(now)
+        switch bank {
+        case .fed:
+            guard let effective = newYorkDayStart("2026-12-10"), now >= effective,
+                  DecisionCalendar.previousFed(at: now)?.meetingDate == "2026-12-09"
+            else { return nil }
+            return 4.125
+        case .ecb:
+            guard let announcement = DecisionCalendar.meeting(id: "ECB-2026-12-17")?.release,
+                  now >= announcement,
+                  DecisionCalendar.upcoming(.ecb, at: now).first?.meetingDate == "2027-02-04"
+            else { return nil }
+            return day < "2026-12-23" ? 2.50 : 2.75
+        }
+    }
 
     // MARK: - Expected change / cumulative path (MostLikelyPath.tsx)
 
@@ -109,13 +123,15 @@ enum RateMath {
         guard !series.isEmpty else { return nil }
         if series.count == 1 { return (series[0].probability, 0) }
 
-        let sorted = series.sorted { $0.snapshotAt < $1.snapshotAt }
-        guard let latest = sorted.last?.date else { return nil }
-        let cutoff = latest.addingTimeInterval(-Double(windowDays) * 86400)
+        let sorted = series.sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
+        guard let latest = sorted.last?.date,
+              let cutoff = berlin.date(byAdding: .day, value: -windowDays, to: latest) else { return nil }
 
         let onOrBefore = sorted.filter { ($0.date ?? .distantFuture) <= cutoff }
         let baseline = onOrBefore.last ?? sorted[0]
-        let actualDays = Int(((latest.timeIntervalSince(baseline.date ?? latest)) / 86400).rounded())
+        let actualDays = berlin.dateComponents(
+            [.day], from: berlin.startOfDay(for: baseline.date ?? latest), to: berlin.startOfDay(for: latest)
+        ).day ?? 0
         return (baseline.probability, actualDays)
     }
 
@@ -126,7 +142,7 @@ enum RateMath {
         var byLabel: [String: OutcomeMovement] = [:]
         var maxActualWindow = 0
         for s in history where !s.series.isEmpty {
-            let sorted = s.series.sorted { $0.snapshotAt < $1.snapshotAt }
+            let sorted = s.series.sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
             guard let latest = sorted.last,
                   let baseline = pickBaseline(s.series, windowDays: windowDays) else { continue }
             byLabel[s.label] = OutcomeMovement(
@@ -159,14 +175,22 @@ enum RateMath {
         return (.down, String(format: "%.1f", rounded) + "pp")
     }
 
-    // MARK: - Dates (web uses en-US toLocaleDateString everywhere)
+    // MARK: - Display in Berlin, with policy decisions in each bank’s own time zone
 
-    private static let enUS = Locale(identifier: "en_US")
+    private static func calendar(_ zone: String) -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: zone)!
+        return calendar
+    }
 
-    private static func formatter(_ format: String) -> DateFormatter {
+    static let berlin = calendar("Europe/Berlin")
+    static let newYork = calendar("America/New_York")
+
+    private static func formatter(_ format: String, calendar: Calendar = berlin) -> DateFormatter {
         let f = DateFormatter()
-        f.locale = enUS
-        f.timeZone = TimeZone(identifier: "UTC")
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = calendar
+        f.timeZone = calendar.timeZone
         f.dateFormat = format
         return f
     }
@@ -178,8 +202,43 @@ enum RateMath {
     private static let mediumF = formatter("MMMM d, yyyy")
     private static let isoDayF = formatter("yyyy-MM-dd")
 
+    private static let newYorkDayF = formatter("yyyy-MM-dd", calendar: newYork)
+    private static let exportF = formatter("yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX")
+    private static let timeF = formatter("HH:mm")
+    private static let stampF = formatter("MMM d, yyyy · HH:mm")
+
     static func parseISODay(_ iso: String) -> Date? {
-        isoDayF.date(from: iso)
+        guard let day = isoDayF.date(from: iso), isoDayF.string(from: day) == iso else { return nil }
+        return day
+    }
+
+    static func newYorkDayStart(_ iso: String) -> Date? {
+        guard let day = newYorkDayF.date(from: iso), newYorkDayF.string(from: day) == iso else { return nil }
+        return day
+    }
+
+    // Foundation accepts trailing text and normalizes dates such as February 29
+    // in a non-leap year. A quote must name one unambiguous instant.
+    private static let timestampPattern = try! NSRegularExpression(
+        pattern: #"^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)\z"#
+    )
+
+    static func parseTimestamp(_ value: String) -> Date? {
+        let range = NSRange(value.startIndex..<value.endIndex, in: value)
+        guard timestampPattern.firstMatch(in: value, range: range) != nil,
+              parseISODay(String(value.prefix(10))) != nil else { return nil }
+        let format = Date.ISO8601FormatStyle(includingFractionalSeconds: value.contains("."))
+        return try? format.parse(value)
+    }
+
+    static func berlinISOTime(_ date: Date) -> String { exportF.string(from: date) }
+    static func berlinTime(_ date: Date) -> String { timeF.string(from: date) }
+    static func berlinDay(_ date: Date) -> String { isoDayF.string(from: date) }
+    static func berlinTimestamp(_ date: Date) -> String { stampF.string(from: date) + " Berlin" }
+
+    static func daysUntil(_ day: String, now: Date) -> Int? {
+        guard let target = parseISODay(day) else { return nil }
+        return berlin.dateComponents([.day], from: berlin.startOfDay(for: now), to: target).day
     }
 
     /// "Jun 17"

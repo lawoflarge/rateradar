@@ -1,7 +1,7 @@
 {
   "name": "RateRadar: Fed Rate Tracker",
   "short_name": "RateRadar",
-  "description": "RateRadar is an iPhone app that tracks the market-implied probability of every upcoming US Federal Reserve and European Central Bank interest rate decision, showing whether a hold,",
+  "description": "Track Fed rate estimates when available, compare saved probabilities and check ECB decision dates and the published deposit facility rate.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",

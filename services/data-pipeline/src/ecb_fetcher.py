@@ -11,13 +11,12 @@ Shares the pure math in `probability_calc.py` with the Fed pipeline.
 from __future__ import annotations
 
 import logging
-from datetime import date
-from pathlib import Path
-
-import yaml
+from datetime import date, datetime
 
 from .fed_fetcher import (
     MeetingProbability,
+    load_meetings,
+    upcoming_decisions,
 )
 from .fed_fetcher import (
     compute_meeting_probabilities as _compute_meeting_probabilities,
@@ -27,21 +26,10 @@ from .fetchers.yfinance_source import MONTH_TO_CODE
 
 logger = logging.getLogger(__name__)
 
-CALENDAR_DIR = Path(__file__).parent / "calendars"
-
 
 def load_ecb_meetings(year: int) -> list[date]:
     """Read ECB meeting decision dates from the YAML calendar."""
-    path = CALENDAR_DIR / f"ecb_{year}.yaml"
-    if not path.exists():
-        raise FileNotFoundError(f"No ECB calendar at {path}")
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    # Skip past (completed) meetings
-    return [
-        entry["date"]
-        for entry in data["meetings"]
-        if entry.get("status", "scheduled") == "scheduled"
-    ]
+    return load_meetings("ecb", year)
 
 
 def ecb_symbol_for_month(contract_month: date) -> str:
@@ -65,13 +53,15 @@ def ecb_contracts_covering_meetings(meetings: list[date]) -> list[str]:
 def run_ecb_fetch(
     fetcher: PriceFetcher,
     current_target: float = 2.00,
-    year: int = 2026,
+    year: int | None = None,
+    *,
+    as_of: datetime | None = None,
 ) -> list[MeetingProbability]:
     """Top-level entrypoint mirroring `run_fed_fetch` for the ECB.
 
     `current_target` is the ECB Deposit Facility Rate midpoint (percent).
     """
-    meetings = load_ecb_meetings(year)
+    meetings = load_ecb_meetings(year) if year is not None else upcoming_decisions("ecb", as_of)
     symbols = ecb_contracts_covering_meetings(meetings)
     prices = fetcher.fetch(symbols)
     return _compute_meeting_probabilities(meetings, prices, current_target)

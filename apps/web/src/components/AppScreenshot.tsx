@@ -1,6 +1,6 @@
 export const screenshots = {
   "01": "June 2026 RateRadar dashboard showing the June 17 Fed meeting.",
-  "02": "Example distribution for the December 9, 2026 Fed decision with a 64% chance of holding rates.",
+  "02": "Historical illustration of a forecast before the December 9, 2026 Fed decision showing a 64% chance of holding rates.",
   "03": "June 17, 2026 Fed meeting example with the probability table above a chart of past snapshots.",
   "04": "Meeting reminders and rate shift alerts with an eight percentage point threshold.",
 };

@@ -8,14 +8,15 @@ import { MeetingCountdown } from "@/components/MeetingCountdown";
 import { MethodologyBadge } from "@/components/MethodologyBadge";
 import { MostLikelyPath } from "@/components/MostLikelyPath";
 import { ProbabilityTable } from "@/components/ProbabilityTable";
+import { ForecastWindow } from "@/components/ForecastWindow";
 import { Rule } from "@/components/Rule";
 import { SectionLabel } from "@/components/SectionLabel";
 import {
-  getFedProbabilities,
+  getFedForecast,
   getMeetingHistory,
 } from "@/lib/data";
-import { CURRENT_POLICY_RATES, ECB_DECISION_TEXT, upcomingEcbDecisions } from "@/lib/policy-rates";
-import { loadJsonSnapshotAt } from "@/lib/snapshots";
+import { forecastStartingRate, ECB_DECISION_TEXT, upcomingEcbDecisions, upcomingFedDecisions } from "@/lib/policy-rates";
+import { forecastExpiresAt } from "@/lib/snapshots";
 import type { MeetingProbabilities, ProbabilitySeries } from "@/lib/types";
 
 const GEO_DEFINITION =
@@ -34,7 +35,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "When is the next FOMC meeting?",
-    a: "The Federal Open Market Committee sets the federal funds target range. The Federal Reserve calendar lists its eight scheduled meetings each year. RateRadar shows upcoming meetings with available estimates.",
+    a: "The Federal Reserve schedules seven policy decisions in 2027. Its October meeting is reserved for strategy discussions. RateRadar lists decision dates and shows market estimates when available.",
   },
   {
     q: "Does RateRadar track the European Central Bank too?",
@@ -77,7 +78,8 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 300; // ISR: refresh every 5 minutes
+// Recheck scheduled releases on each render. Source files still use the fetch cache.
+export const revalidate = 0;
 
 async function prefetchHistory(
   snapshots: MeetingProbabilities[],
@@ -91,13 +93,11 @@ async function prefetchHistory(
 }
 
 export default async function Home() {
-  const fed = await getFedProbabilities();
+  const { meetings: fed, version } = await getFedForecast();
+  const [nextFed] = upcomingFedDecisions();
   const [nextEcb] = upcomingEcbDecisions();
 
-  const [fedHistory, fedSnapshotMeta] = await Promise.all([
-    prefetchHistory(fed, 3),
-    loadJsonSnapshotAt("FED"),
-  ]);
+  const fedHistory = await prefetchHistory(fed, 3);
   const next = fed[0];
   const nextTop = next
     ? [...next.outcomes].sort((a, b) => b.probability - a.probability)[0]
@@ -194,89 +194,99 @@ export default async function Home() {
 
       <Rule />
 
-      {next && nextTop && (
-        <section className="my-12">
-          <SectionLabel>Fed · next available estimate</SectionLabel>
-          <div className="mt-4 grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
-            <div>
-              <div className="text-sm uppercase tracking-wider text-cut">
-                Federal Reserve{" "}
-                ·{" "}
-                {new Date(next.meeting.meeting_date + "T00:00:00").toLocaleDateString(
-                  "en-US",
-                  { dateStyle: "long" },
-                )}
-              </div>
-              <h2 className="mt-2 font-serif text-3xl font-medium leading-tight">
-                {nextTop.label === "Hold" ? "Hold rates" : `Move ${nextTop.label}`}
-              </h2>
-              <p className="mt-2 text-ink-soft">
-                Estimated probability of this outcome{" "}
-                <span className="font-mono tabular-nums font-semibold text-ink">
-                  {(nextTop.probability * 100).toFixed(0)}%
-                </span>.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <MeetingCountdown meetingDate={next.meeting.meeting_date} />
-              {fedSnapshotMeta?.version && <MethodologyBadge version={fedSnapshotMeta.version} snapshotAt={next.snapshot_at} />}
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className="my-10 border-y border-rule-soft py-7">
-        {!next && (
-          <p className="mb-3">
-            No upcoming Fed estimates are available. Check the{" "}
-            <a className="underline underline-offset-4" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">
-              official FOMC calendar
-            </a>{" "}
-            for decision dates.
-          </p>
-        )}
-        <p>
-          <Link href="/ecb" className="text-hold underline underline-offset-4">ECB meeting calendar</Link>
-          {nextEcb && ` · Next decision scheduled for ${new Date(nextEcb + "T00:00:00").toLocaleDateString("en-US", { dateStyle: "long" })}`}
-          {" "}· Forward odds are unavailable for the euro area.
-        </p>
-      </section>
-
-      <section className="my-10" aria-label="Sponsored">
-        <AdSlot slot="4397253039" format="auto" />
-      </section>
-
-      {fed.length > 0 && (
-        <section className="my-12">
-          <SectionLabel>Fed rate path and implied curve</SectionLabel>
-          <div className="mt-4 grid gap-8 lg:grid-cols-2">
-            <MostLikelyPath snapshots={fed} label="Fed path" />
-            <ImpliedRateCurve
-              snapshots={fed}
-              startingRate={CURRENT_POLICY_RATES.FED}
-              bankLabel="Federal Reserve"
-            />
-          </div>
-        </section>
-      )}
-
-      {fed.length > 0 && (
-        <>
-          <Rule tone="soft" />
+      <ForecastWindow
+        expiresAt={next ? forecastExpiresAt(fed) : null}
+        sourceDate={next?.source_date}
+      >
+        {next && nextTop && (
           <section className="my-12">
-            <SectionLabel>Per-meeting probabilities · Fed</SectionLabel>
-            <div className="mt-6 space-y-12">
-              {fed.slice(0, 3).map((s) => (
-                <ProbabilityTable
-                  key={s.meeting.id}
-                  data={s}
-                  history={fedHistory[s.meeting.id]}
-                />
-              ))}
+            <SectionLabel>Fed · next available estimate</SectionLabel>
+            <div className="mt-4 grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
+              <div>
+                <div className="text-sm uppercase tracking-wider text-cut">
+                  Federal Reserve{" "}
+                  ·{" "}
+                  {new Date(next.meeting.meeting_date + "T00:00:00").toLocaleDateString(
+                    "en-US",
+                    { dateStyle: "long" },
+                  )}
+                </div>
+                <h2 className="mt-2 font-serif text-3xl font-medium leading-tight">
+                  {nextTop.label === "Hold" ? "Hold rates" : `Move ${nextTop.label}`}
+                </h2>
+                <p className="mt-2 text-ink-soft">
+                  Estimated probability of this outcome{" "}
+                  <span className="font-mono tabular-nums font-semibold text-ink">
+                    {(nextTop.probability * 100).toFixed(0)}%
+                  </span>.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <MeetingCountdown meetingDate={next.meeting.meeting_date} />
+                <MethodologyBadge version={version} snapshotAt={next.snapshot_at} />
+              </div>
             </div>
           </section>
-        </>
-      )}
+        )}
+
+        <section className="my-10 border-y border-rule-soft py-7">
+          {!next && (
+            <p className="mb-3">
+              {nextFed && (
+                <Link href="/fed" className="text-hold underline underline-offset-4">
+                  Next scheduled Fed decision · {new Date(nextFed + "T00:00:00").toLocaleDateString("en-US", { dateStyle: "long" })}
+                </Link>
+              )}{" "}
+              No upcoming Fed estimates are available. Check the{" "}
+              <a className="underline underline-offset-4" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm">
+                official FOMC calendar
+              </a>{" "}
+              for decision dates.
+            </p>
+          )}
+          <p>
+            <Link href="/ecb" className="text-hold underline underline-offset-4">ECB meeting calendar</Link>
+            {nextEcb && ` · Next decision scheduled for ${new Date(nextEcb + "T00:00:00").toLocaleDateString("en-US", { dateStyle: "long" })}`}
+            {" "}· Forward odds are unavailable for the euro area.
+          </p>
+        </section>
+
+        <section className="my-10" aria-label="Sponsored">
+          <AdSlot slot="4397253039" format="auto" />
+        </section>
+
+        {fed.length > 0 && (
+          <section className="my-12">
+            <SectionLabel>Fed rate path and implied curve</SectionLabel>
+            <div className="mt-4 grid gap-8 lg:grid-cols-2">
+              <MostLikelyPath snapshots={fed} label="Fed path" />
+              <ImpliedRateCurve
+                snapshots={fed}
+                startingRate={forecastStartingRate(fed[0])}
+                bankLabel="Federal Reserve"
+              />
+            </div>
+          </section>
+        )}
+
+        {fed.length > 0 && (
+          <>
+            <Rule tone="soft" />
+            <section className="my-12">
+              <SectionLabel>Per-meeting probabilities · Fed</SectionLabel>
+              <div className="mt-6 space-y-12">
+                {fed.slice(0, 3).map((s) => (
+                  <ProbabilityTable
+                    key={s.meeting.id}
+                    data={s}
+                    history={fedHistory[s.meeting.id]}
+                  />
+                ))}
+              </div>
+            </section>
+          </>
+        )}
+      </ForecastWindow>
 
       <Rule tone="soft" />
 

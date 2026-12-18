@@ -18,14 +18,19 @@ struct ProbabilityTableView: View {
     @State private var history: [ProbabilitySeries]?
 
     private var movements: RateMath.Movements? {
-        RateMath.computeMovements(history: history, windowDays: 7)
+        guard let captured = RateMath.parseTimestamp(snapshot.snapshotAt) else { return nil }
+        let current = history?.filter { $0.series.last?.date == captured }
+        return RateMath.computeMovements(history: current, windowDays: 7)
     }
 
     var body: some View {
         // div.space-y-4 rounded-none border border-ink/15 bg-cream-soft p-6
         VStack(alignment: .leading, spacing: 16) {
             header
-            table
+            ViewThatFits(in: .horizontal) {
+                table
+                ScrollView(.horizontal) { table }
+            }
             HistoricalChartView(history: history, isLoading: history == nil)
             if showDetailLink {
                 detailLink
@@ -34,9 +39,12 @@ struct ProbabilityTableView: View {
         .padding(24)
         .background(RR.creamSoft)
         .overlay(Rectangle().stroke(RR.ink.opacity(0.15), lineWidth: 1))
-        .task(id: snapshot.meeting.id) {
+        .task(id: snapshot.meeting.id + snapshot.snapshotAt) {
+            history = nil
             if fetchHistory {
-                history = await store.history(meetingId: snapshot.meeting.id)
+                let current = await store.history(meetingId: snapshot.meeting.id)
+                guard !Task.isCancelled else { return }
+                history = current
             } else {
                 history = []
             }
@@ -94,7 +102,7 @@ struct ProbabilityTableView: View {
     /// CSV built exactly like DownloadDataButton.toCsv.
     private var csvText: String {
         var rows = [
-            "bank,meeting_date,outcome_label,delta_bps,probability,post_meeting_rate,snapshot_at"
+            "bank,meeting_date,outcome_label,delta_bps,probability,post_meeting_rate,snapshot_at,source_date"
         ]
         for o in snapshot.outcomes {
             rows.append(
@@ -105,7 +113,8 @@ struct ProbabilityTableView: View {
                     String(o.deltaBps),
                     String(format: "%.6f", o.probability),
                     String(format: "%.6f", o.postMeetingRate),
-                    snapshot.snapshotAt,
+                    RateMath.parseTimestamp(snapshot.snapshotAt).map(RateMath.berlinISOTime) ?? snapshot.snapshotAt,
+                    snapshot.sourceDate ?? "",
                 ].joined(separator: ",")
             )
         }
@@ -135,7 +144,8 @@ struct ProbabilityTableView: View {
 
     private var movedHeader: String {
         guard let movements else { return "Moved" }
-        let days = movements.windowDays == 0 ? 7 : movements.windowDays
+        let windows = Set(movements.byLabel.values.map(\.windowDays))
+        guard windows.count == 1, let days = windows.first, days > 0 else { return "Moved" }
         return "Moved · last \(days)d"
     }
 
@@ -207,7 +217,7 @@ struct ProbabilityTableView: View {
     @ViewBuilder
     private func movedCell(for outcome: Outcome) -> some View {
         Group {
-            if let move = movements?.byLabel[outcome.label] {
+            if let move = movements?.byLabel[outcome.label], move.windowDays > 0 {
                 MovementChip(deltaPp: move.deltaPp, windowDays: move.windowDays)
             } else {
                 Text("·")
@@ -231,7 +241,7 @@ struct ProbabilityTableView: View {
             Capsule()
                 .fill(barColor(for: outcome.label))
                 .frame(
-                    width: geo.size.width * max(CGFloat(outcome.probability), 0.005),
+                    width: geo.size.width * CGFloat(outcome.probability),
                     height: 6
                 )
         }

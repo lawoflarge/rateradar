@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import date, timedelta
+from datetime import date, datetime
 from typing import ClassVar
 
 import requests
@@ -97,8 +97,14 @@ class YFinanceFetcher(BaseFetcher):
             return None
 
         close = float(hist["Close"].iloc[-1])
-        as_of_ts = hist.index[-1].to_pydatetime()
-        as_of = as_of_ts.date() if hasattr(as_of_ts, "date") else date.today() - timedelta(days=1)
+        # A daily bar belongs to the provider's session, never the host's clock.
+        timestamp = hist.index[-1]
+        if hasattr(timestamp, "to_pydatetime"):
+            timestamp = timestamp.to_pydatetime()
+        if not isinstance(timestamp, datetime) or timestamp.tzinfo is None:
+            logger.warning("Missing quote session for %s", yahoo_symbol)
+            return None
+        as_of = timestamp.date()
 
         internal_symbol = yahoo_symbol.replace(".CBT", "")
         return ContractPrice(

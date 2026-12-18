@@ -1,11 +1,5 @@
 import Foundation
 
-private let iso8601: ISO8601DateFormatter = {
-    let f = ISO8601DateFormatter()
-    f.formatOptions = [.withInternetDateTime]
-    return f
-}()
-
 struct ProbabilityPoint: Codable, Hashable {
     let snapshotAt: String        // ISO timestamp
     let probability: Double
@@ -15,8 +9,21 @@ struct ProbabilityPoint: Codable, Hashable {
         case probability
     }
 
-    var date: Date? {
-        iso8601.date(from: snapshotAt)
+    // Parse once on ingestion, not again for each chart point and sort comparison.
+    let date: Date?
+
+    init(snapshotAt: String, probability: Double) {
+        self.snapshotAt = snapshotAt
+        self.probability = probability
+        self.date = RateMath.parseTimestamp(snapshotAt)
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            snapshotAt: try values.decode(String.self, forKey: .snapshotAt),
+            probability: try values.decode(Double.self, forKey: .probability)
+        )
     }
 }
 
@@ -43,5 +50,25 @@ struct ProbabilitySeriesResponse: Codable {
     enum CodingKeys: String, CodingKey {
         case data
         case windowDays = "window_days"
+    }
+}
+
+extension ProbabilitySeriesResponse {
+    /// Keep observations in their original instants. A history chart may span
+    /// the decision, but any points at or after the release are invalid.
+    func history(for meeting: Meeting, now: Date) -> [ProbabilitySeries] {
+        guard meeting.bankCode == .fed, let release = meeting.release,
+              (1...365).contains(windowDays), Set(data.map(\.id)).count == data.count else { return [] }
+        let cutoff = now.addingTimeInterval(-TimeInterval(windowDays) * 86_400)
+        return data.compactMap { outcome in
+            let points = outcome.series.filter { point in
+                guard let date = point.date, (0...1).contains(point.probability) else { return false }
+                return date >= cutoff && date <= now && date < release
+            }.sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }
+            guard !points.isEmpty else { return nil }
+            return ProbabilitySeries(
+                outcomeId: outcome.id, label: outcome.label, deltaBps: outcome.deltaBps, series: points
+            )
+        }
     }
 }

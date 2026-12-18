@@ -32,7 +32,7 @@ struct MethodologyView: View {
                 .font(.rrSerif(48, weight: .medium))
                 .tracking(-0.5)
                 .foregroundStyle(RR.ink)
-            Text("How every probability on RateRadar is derived. If you can't trust the math, you can't trust the product.")
+            Text("How to read the calendar, Fed estimates and historical charts.")
                 .font(.rrSans(18))
                 .lineSpacing(7)
                 .foregroundStyle(RR.inkSoft)
@@ -44,8 +44,8 @@ struct MethodologyView: View {
 
     private var section1: some View {
         Group {
-            h2("1. What we're computing")
-            paragraph(plain("For each upcoming FOMC (Fed) and ECB Governing Council meeting, we publish the market-implied probability of each possible rate outcome (hold, ±25 bps, ±50 bps, and larger moves when priced). We also publish conditional probabilities, an implied forward rate path, and daily historical snapshots that form a time series."))
+            h2("1. What the numbers mean")
+            paragraph(plain("When Fed futures data is available, we estimate five possible outcomes for a meeting. The Fed can hold or move by 25 or 50 basis points in either direction. A basis point is 0.01 percentage point. Other decisions are possible."))
         }
     }
 
@@ -53,8 +53,8 @@ struct MethodologyView: View {
         Group {
             h2("2. Data sources")
             bulletList([
-                strong("Fed:") + plain(" 30-Day Fed Funds Futures (symbol ") + codeSpan("ZQ") + plain("), quoted on CME Globex. Pulled via free market-data providers; fallbacks include Stooq and FRED."),
-                strong("ECB:") + plain(" €STR OIS (Overnight Index Swap) quotes by maturity. Derived implied rates are anchored to the published €STR fixing."),
+                strong("Fed estimates") + plain(" use 30-Day Fed Funds futures (") + codeSpan("ZQ") + plain("). The policy reference is the midpoint of the Fed target range."),
+                strong("The ECB calendar") + plain(" uses published decision dates and the deposit facility rate. This rate alone cannot give meeting probabilities."),
                 strong("Meeting calendars:") + plain(" sourced from ") + cutLink("federalreserve.gov", "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm") + plain(" and ") + cutLink("ecb.europa.eu", "https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html") + plain(". Validated annually."),
             ])
         }
@@ -63,9 +63,9 @@ struct MethodologyView: View {
     private var section3: some View {
         Group {
             h2("3. Futures → implied rate")
-            paragraph(plain("The Fed Funds Futures contract settles to the arithmetic average of daily effective Fed Funds rates during its contract month. The CME-standard transformation is:"))
+            paragraph(plain("The Fed Funds Futures contract settles to the arithmetic average of daily effective Fed Funds rates during its contract month. The price implies a monthly average."))
             formulaBlock("implied_monthly_average_rate = 100 − contract_price")
-            paragraph(plain("For a month with a single FOMC meeting on day ") + em("d") + plain(" of ") + em("N") + plain(" days:"))
+            paragraph(plain("For a month with a single FOMC meeting on day ") + em("d") + plain(" of ") + em("N") + plain(" days, the average weights rates by days before and after the change."))
             formulaBlock("monthly_avg = (d/N) · r_before + ((N−d)/N) · r_after")
             paragraph(plain("Solving for ") + em("r_after") + plain(" from the observed monthly-average gives the market-implied post-meeting rate."))
         }
@@ -74,19 +74,19 @@ struct MethodologyView: View {
     private var section4: some View {
         Group {
             h2("4. Implied rate → outcome probabilities")
-            paragraph(plain("We use the CME's standard step-function decomposition. Given a finite set of possible outcomes with post-meeting rates {o₁, o₂, ..., oₖ} and the observed expected post-meeting rate ") + em("E[r]") + plain(", we distribute probability mass over the two outcomes adjacent to ") + em("E[r]") + plain(" via linear interpolation, clamped and renormalized:"))
+            paragraph(plain("An implied rate between two neighboring outcomes can be expressed as a weighted average. For example, if it lies between a cut and a hold, the weight of the cut is the distance from the hold divided by the size of the cut."))
             formulaBlock("p_cut  = (r_hold − E[r]) / (r_hold − r_cut)\np_hold = 1 − p_cut")
-            paragraph(plain("Three+ outcomes extend the same principle using consecutive adjacent-pair decomposition."))
+            paragraph(plain("A what-if scenario keeps later probability distributions fixed while changing the starting rate. It illustrates the assumption you choose."))
         }
     }
 
     private var section5: some View {
         Group {
-            h2("5. Update cadence")
+            h2("5. Timing and coverage")
             bulletList([
-                plain("Daily snapshots: twice per business day (after US close and after European close)."),
-                plain("Meeting-day refreshes: every 15 minutes during the decision window."),
-                plain("Historical retention: all snapshots kept indefinitely."),
+                plain("All dates and times in the app use Berlin time. Fed announcements follow New York time, so the Berlin hour can change in March and fall."),
+                plain("After a Fed decision, estimates for later meetings wait for fresh data. Old or incomplete estimates are hidden."),
+                plain("History charts show available observations over the last 60 days. Some dates may be missing."),
             ])
         }
     }
@@ -94,14 +94,14 @@ struct MethodologyView: View {
     private var section6: some View {
         Group {
             h2("6. Validation")
-            paragraph(plain("Every snapshot is cross-checked against the live CME FedWatch page at capture time. Any outcome diverging more than 2% absolute triggers an alert. Weekly regression checks against CME's published historical archive catch long-term drift."))
+            paragraph(plain("The app checks that Fed estimates start at the next scheduled decision, cover consecutive meetings and share a timestamp with the source. It checks each outcome and the total probability before showing a table."))
         }
     }
 
     private var section7: some View {
         Group {
-            h2("7. Known MVP limitations")
-            paragraph(plain("The scaffold uses a single contract per meeting, which amplifies noise when the meeting falls within 5 days of the month-end. A Phase 2 release will cross-anchor with adjacent contracts. See ") + codeSpan("docs/METHODOLOGY.md §10") + plain(" for details."))
+            h2("7. Limitations")
+            paragraph(plain("Near month-end, a small price change can imply a large change in the estimated rate for the few days left. The calculation depends on its assumptions, and actual decisions may differ."))
         }
     }
 

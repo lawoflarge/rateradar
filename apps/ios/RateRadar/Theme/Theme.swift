@@ -71,7 +71,7 @@ extension Font {
 
     /// Display/headlines — IBM Plex Serif. Web H1s are font-medium.
     static func rrSerif(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .custom(plexName(for: weight), size: size)
+        .custom(plexName(for: weight), size: size, relativeTo: size >= 30 ? .largeTitle : .body)
     }
 
     /// Numerals/labels — JetBrains Mono (tabular by design).

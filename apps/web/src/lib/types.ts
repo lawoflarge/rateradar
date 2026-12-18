@@ -32,6 +32,7 @@ export interface MeetingProbabilities {
   meeting: Meeting;
   outcomes: Outcome[];
   snapshot_at: string; // ISO timestamp
+  source_date?: string; // Original New York quote session when provided
 }
 
 export interface ProbabilityPoint {

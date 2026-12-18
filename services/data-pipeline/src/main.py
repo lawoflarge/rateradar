@@ -1,18 +1,17 @@
 """Data pipeline orchestrator — CLI entry point.
 
 Usage:
-    python -m src.main --bank fed --year 2026 --source mock
+    python -m src.main --bank fed --year 2026 --source mock --current-rate 4
     python -m src.main --bank ecb --year 2026 --source mock
     python -m src.main --bank fed --source yfinance --write
-    python -m src.main --bank fed --source mock --write \
-        --json-snapshot-dir services/data-pipeline/snapshots
+    python -m src.main --bank ecb --source estr
 
 Flags:
     --bank               fed | ecb
-    --year               Year to pull meetings from (default 2026)
-    --source             'mock' | 'yfinance' (default: mock for safety)
+    --year               Mock fixture year (default 2026). Live sources roll forward.
+    --source             'mock' (default) | 'yfinance' | 'estr' (spot only)
     --current-rate       Current policy-rate midpoint (percent). REQUIRED for FED
-                         (or set RR_FED_CURRENT_RATE); ECB defaults to 2.00%.
+                         (or set RR_FED_CURRENT_RATE); the ECB mock defaults to 2.00%.
     --write              Best-effort Supabase upsert via RR_DB_URL. Database
                          outages (paused project, DNS NXDOMAIN, refused
                          connection) downgrade to a warning so the cron job
@@ -20,22 +19,21 @@ Flags:
     --require-db         Treat any DB outage as a hard failure. Useful for
                          smoke-tests when you specifically want to assert the
                          DB is reachable.
-    --json-snapshot-dir  When set, writes a JSON snapshot file per run.
-                         Always succeeds (no network). The web reads these
-                         files as a fallback when the DB is empty.
+    --json-snapshot-dir  Writes an available forecast, or a local mock fixture.
 """
 
 from __future__ import annotations
 
 import argparse
 import logging
+import math
 import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 from .ecb_fetcher import run_ecb_fetch
-from .fed_fetcher import MeetingProbability, run_fed_fetch
+from .fed_fetcher import MeetingProbability, published_midpoint, run_fed_fetch
 from .fetchers.base import PriceFetcher
 from .fetchers.ecb_mock_source import EcbMockFetcher
 from .fetchers.mock_source import MockFetcher
@@ -52,9 +50,8 @@ DEFAULT_RATES = {
 def resolve_current_rate(bank: str, cli_value: float | None, env: str | None) -> float:
     """Resolve the current policy-rate midpoint.
 
-    FED has no hard-coded default (the old 4.375 went stale — the real Fed mid
-    is 3.625 since 2026-04-29). FED must be given explicitly via --current-rate
-    or the RR_FED_CURRENT_RATE env var. ECB keeps its documented default.
+    FED must be given explicitly via --current-rate or RR_FED_CURRENT_RATE.
+    The ECB spot source replaces the mock default with its own deposit rate.
     """
     if cli_value is not None:
         return cli_value
@@ -62,16 +59,15 @@ def resolve_current_rate(bank: str, cli_value: float | None, env: str | None) ->
         if env is not None and env.strip():
             return float(env.strip())
         print(
-            "[--current-rate is required for FED (no stale default). Pass "
-            "--current-rate 3.625 or set RR_FED_CURRENT_RATE. Real Fed mid is "
-            "3.625 / range 3.50-3.75 since 2026-04-29.]",
+            "[--current-rate is required for FED. Pass the current target midpoint "
+            "or set RR_FED_CURRENT_RATE.]",
             file=sys.stderr,
         )
         raise SystemExit(2)
     return DEFAULT_RATES[bank]
 
 
-METHODOLOGY_VERSION = "1.2.0"
+METHODOLOGY_VERSION = "1.3.0"
 
 
 def build_fetcher(source: str, bank: str) -> PriceFetcher:
@@ -115,9 +111,8 @@ def has_publishable_rows(results: list) -> bool:
     CI IP). Writing it would clobber the last good committed JSON snapshot, so
     the caller must skip the write and keep the previous data.
 
-    This is a count check, not a content check: it is the correct gate only
-    because the fetchers return an empty list (never a partial or sentinel
-    list) on failure.
+    The live fetch path validates the session and truncates at the first
+    unsolved meeting before reaching this final emptiness check.
     """
     return len(results) > 0
 
@@ -204,14 +199,14 @@ def write_to_supabase(
 def main() -> int:
     parser = argparse.ArgumentParser(description="RateRadar data pipeline")
     parser.add_argument("--bank", choices=["fed", "ecb"], default="fed")
-    parser.add_argument("--year", type=int, default=2026)
+    parser.add_argument("--year", type=int, help="Calendar year for mock fixtures only")
     parser.add_argument("--source", choices=["mock", "yfinance", "estr"], default="mock")
     parser.add_argument(
         "--current-rate",
         type=float,
         default=None,
         help="Current policy-rate midpoint, percent. REQUIRED for FED "
-        "(or set RR_FED_CURRENT_RATE); ECB defaults to 2.00%%.",
+        "(or set RR_FED_CURRENT_RATE); the ECB mock defaults to 2.00%%.",
     )
     parser.add_argument(
         "--write",
@@ -231,6 +226,12 @@ def main() -> int:
     )
     parser.add_argument("--verbose", "-v", action="store_true", help="Enable debug logging")
     args = parser.parse_args()
+    if args.source == "mock" and args.year is None:
+        args.year = 2026
+    elif args.source != "mock" and args.year is not None:
+        parser.error("--year is for mock fixtures. Live sources use upcoming decisions.")
+    if args.source == "mock" and args.write:
+        parser.error("Mock forecasts are local fixtures and cannot be sent to the database.")
 
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
@@ -243,31 +244,46 @@ def main() -> int:
         env=os.environ.get("RR_FED_CURRENT_RATE"),
     )
     fetcher = build_fetcher(args.source, args.bank)
-    # ECB spot fetcher knows the live DFR — use it as the anchor unless pinned.
-    if args.current_rate is None and hasattr(fetcher, "current_policy_rate"):
-        current_rate = fetcher.current_policy_rate()
-
     basis = estimation_basis_for(fetcher, args.bank, args.source)
+    if args.source == "estr":
+        from .fetchers.ecb_estr_source import EcbEstrFetcher
+
+        assert isinstance(fetcher, EcbEstrFetcher)
+        try:
+            rate = fetcher.current_policy_rate()
+        except ValueError:
+            logger.warning("ECB deposit rate unavailable. No forecast written.")
+        else:
+            print(f"ECB deposit rate: {rate:.3f}%")
+        print(f"Estimation basis: {basis}")
+        return 0
+    if not math.isfinite(current_rate):
+        parser.error("The policy rate must be a finite number.")
 
     logger.info(
         "Running %s fetch: year=%s source=%s current_rate=%.3f%%",
         args.bank.upper(),
-        args.year,
+        args.year or "upcoming",
         args.source,
         current_rate,
     )
     started_at = datetime.now(UTC).replace(microsecond=0)
+    if args.source == "yfinance" and published_midpoint(started_at) != current_rate:
+        logger.warning("Fed midpoint unverified for this release. No forecast written.")
+        return 0
     if args.bank == "fed":
         results = run_fed_fetch(
             fetcher=fetcher,
             current_target_midpoint=current_rate,
             year=args.year,
+            as_of=started_at,
         )
     else:
         results = run_ecb_fetch(
             fetcher=fetcher,
             current_target=current_rate,
             year=args.year,
+            as_of=started_at,
         )
     logger.info("Computed %d probability rows", len(results))
 
@@ -297,7 +313,7 @@ def main() -> int:
             print(f"\nWrote JSON snapshot: {latest}")
             print(f"Appended history:    {history}")
 
-    if args.write:
+    if args.write and has_publishable_rows(results):
         db_url = os.environ.get("RR_DB_URL") or os.environ.get("SUPABASE_DB_URL")
         if not db_url:
             print(

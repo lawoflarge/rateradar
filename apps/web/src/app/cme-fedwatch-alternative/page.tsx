@@ -10,12 +10,12 @@ const BASE_URL = "https://rateradar-web.vercel.app";
 export const metadata: Metadata = {
   title: "CME FedWatch Alternative for iPhone",
   description:
-    "An honest comparison of RateRadar and the CME FedWatch Tool: what each one is for, where FedWatch is the better source, and where an iPhone app with saved probability history helps more.",
+    "Compare CME FedWatch and RateRadar for tracking Fed rate cuts, historical probabilities, iPhone alerts and ECB decision dates.",
   alternates: { canonical: "/cme-fedwatch-alternative" },
   openGraph: {
     title: "CME FedWatch alternative for iPhone · RateRadar",
     description:
-      "Where FedWatch is the better source, and where a phone app with 60 days of saved odds helps more.",
+      "Compare FedWatch history and contract data with RateRadar’s iPhone reminders, adjustable alerts and ECB calendar.",
     type: "website",
     images: ["/api/og/default"],
   },
@@ -25,82 +25,65 @@ interface Row {
   aspect: string;
   fedwatch: string;
   rateradar: string;
-  /** Who genuinely wins this row. Drives the marker, so the table cannot lie. */
-  edge: "fedwatch" | "rateradar" | "even";
 }
 
 const ROWS: Row[] = [
   {
     aspect: "Who publishes it",
     fedwatch:
-      "CME Group, the exchange where the contracts actually trade. It is the number the market quotes.",
+      "CME Group publishes FedWatch using 30-Day Fed Funds futures.",
     rateradar:
-      "An independent app that recomputes the odds from the same public futures prices.",
-    edge: "fedwatch",
+      "RateRadar calculates independent estimates from futures quotes retrieved through yfinance.",
   },
   {
-    aspect: "Authority",
+    aspect: "Calculation",
     fedwatch:
-      "The reference. When a news story cites odds of a cut, this is usually the source.",
+      "Uses a probability tree to model potential Fed target rates across meetings.",
     rateradar:
-      "Derived independently, so small differences from the exchange tool are possible.",
-    edge: "fedwatch",
+      "Uses five possible rate moves per meeting and weights the two closest to the implied rate.",
   },
   {
     aspect: "Contract depth",
     fedwatch:
-      "Full contract-level detail, a long archive, and tools built around the futures curve.",
+      "Lists futures prices alongside probabilities for scheduled meetings.",
     rateradar:
-      "Uses the next month’s contract when that month has no meeting and a price is available. Otherwise it checks the meeting-month calculation for stability.",
-    edge: "fedwatch",
+      "Shows estimates for consecutive decisions, stopping at the first missing or unreliable calculation.",
   },
   {
     aspect: "Cost",
     fedwatch: "Free on the web.",
     rateradar: "Free on the App Store, no in-app purchases. Carries ads.",
-    edge: "even",
   },
   {
     aspect: "On a phone",
-    fedwatch: "A web page. Usable on mobile, but not built as an app.",
-    rateradar: "A native iPhone app, built mobile first.",
-    edge: "rateradar",
+    fedwatch: "Open the FedWatch Tool in a browser.",
+    rateradar: "Use the native iPhone app or web dashboard.",
   },
   {
     aspect: "History of the odds",
     fedwatch:
-      "Shows what is priced now. Reading how the odds drifted over recent weeks is not the main view.",
+      "Includes a historical chart and downloadable data for up to a year.",
     rateradar:
-      "Saves the probability of every outcome each run and keeps 60 days, charted under each meeting.",
-    edge: "rateradar",
+      "Charts up to 60 days of available estimates for a Fed decision.",
   },
   {
     aspect: "ECB alongside the Fed",
-    fedwatch: "Fed focused. The ECB equivalent is a separate tool.",
+    fedwatch: "FedWatch covers FOMC decisions.",
     rateradar:
       "Both calendars in one app. ECB coverage includes published rates and decision dates. Only the Fed has market-implied estimates.",
-    edge: "rateradar",
   },
   {
     aspect: "Alerts",
-    fedwatch: "No push alerts when the odds move.",
+    fedwatch: "CME offers email updates about the FOMC.",
     rateradar:
-      "Meeting reminders and an alert when the leading outcome flips or moves past your threshold.",
-    edge: "rateradar",
+      "iPhone reminders and optional alerts for changes in the leading Fed estimate. Delivery depends on iOS.",
   },
   {
-    aspect: "Update speed",
-    fedwatch: "Tracks the live session.",
-    rateradar: "Twice per business day, after the European close and the US close.",
-    edge: "fedwatch",
+    aspect: "Comparing dates",
+    fedwatch: "Compare the displayed estimate with a day, a week or a month earlier.",
+    rateradar: "Two checks are scheduled each weekday. Quotes can be delayed, and the next Fed decision ends the current set of estimates.",
   },
 ];
-
-const EDGE_LABEL: Record<Row["edge"], string> = {
-  fedwatch: "FedWatch",
-  rateradar: "RateRadar",
-  even: "Even",
-};
 
 export default function FedWatchAlternativePage() {
   return (
@@ -134,10 +117,10 @@ export default function FedWatchAlternativePage() {
           CME FedWatch alternative for iPhone
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-          The CME FedWatch Tool is the reference for what the market prices into
-          an FOMC decision, and it is free. This page explains where it stays
-          the better source, and the two or three things a phone app can do that
-          a web tool does not.
+          Both tools show how expectations for a Fed decision change over
+          time. FedWatch has a longer history and contract data. RateRadar
+          puts meeting reminders, adjustable alerts and an ECB calendar on
+          your iPhone.
         </p>
         <div className="mt-7">
           <AppStoreBadge slug="alt-fedwatch-hero" priority />
@@ -149,21 +132,25 @@ export default function FedWatchAlternativePage() {
       <section className="my-12">
         <SectionLabel>Where FedWatch wins</SectionLabel>
         <h2 className="mt-2 font-serif text-3xl font-medium leading-tight text-ink">
-          Start there, not here
+          Check a contract or download a year of history
         </h2>
         <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft">
-          FedWatch is published by CME Group, the exchange where 30-Day Fed Funds
-          Futures actually trade. That makes it the primary source rather than a
-          derived one. It has the full contract-level detail, a far longer
-          archive, and it moves with the live session instead of settling twice a
-          day. If you want one authoritative read on what is priced in right
-          now, that is the one to open, and RateRadar does not try to replace it.
+          Select an FOMC meeting in FedWatch to compare target rate
+          probabilities over time. The{" "}
+          <a
+            href="https://www.cmegroup.com/tools-information/quikstrike/cme-fedwatch-tool-user-guide.html"
+            className="text-hold underline underline-offset-4"
+          >
+            CME FedWatch user guide
+          </a>{" "}
+          explains where to find historical charts, downloads and the
+          futures prices behind the estimates.
         </p>
         <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft">
-          RateRadar recomputes its odds independently from the same public
-          futures prices, using the published step function method. It never
-          scrapes FedWatch. Independent computation means the two can differ
-          slightly, and when they do, the exchange is the one to trust.
+          RateRadar calculates its own estimates. A quote from an earlier
+          session or a different assumption about later meetings can produce
+          different odds. Check the meeting date and quote date before
+          comparing numbers.
         </p>
       </section>
 
@@ -172,17 +159,14 @@ export default function FedWatchAlternativePage() {
       <section className="my-12">
         <SectionLabel>Where a phone app helps</SectionLabel>
         <h2 className="mt-2 font-serif text-3xl font-medium leading-tight text-ink">
-          The gap it fills
+          Set an alert for a change that matters to you
         </h2>
         <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft">
-          The question that is hard to answer from any live tool is not what the
-          odds are, it is what they were. A hold at 64 percent means something
-          different when it was 30 percent a fortnight ago than when it has sat
-          there all month. RateRadar saves the probability of every outcome on
-          each run and keeps 60 days of it, charted underneath the meeting, and
-          it will tell you when the leading outcome flips or moves past a
-          threshold you choose. It also carries the ECB calendar next to the Fed
-          one.
+          Suppose a hold remains the leading outcome and its estimated
+          probability moves from 60% to 68%. That eight-percentage-point
+          change can trigger a RateRadar alert at the default threshold.
+          Open the meeting to see whether the move happened in one step
+          or over several saved estimates.
         </p>
       </section>
 
@@ -191,7 +175,7 @@ export default function FedWatchAlternativePage() {
       <section className="my-12">
         <SectionLabel>Side by side</SectionLabel>
         <h2 className="mt-2 mb-6 font-serif text-3xl font-medium leading-tight text-ink">
-          Nine differences that actually matter
+          Compare data, history and alerts
         </h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
@@ -209,9 +193,6 @@ export default function FedWatchAlternativePage() {
                 <th scope="col" className="py-3 pr-4 font-mono text-xs uppercase tracking-wider text-ink-mute">
                   RateRadar
                 </th>
-                <th scope="col" className="py-3 font-mono text-xs uppercase tracking-wider text-ink-mute">
-                  Edge
-                </th>
               </tr>
             </thead>
             <tbody>
@@ -226,17 +207,14 @@ export default function FedWatchAlternativePage() {
                   <td className="py-4 pr-4 leading-relaxed text-ink-soft">
                     {r.rateradar}
                   </td>
-                  <td className="py-4 font-mono text-xs uppercase tracking-wider text-ink-mute">
-                    {EDGE_LABEL[r.edge]}
-                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         <p className="mt-4 text-sm text-ink-mute">
-          Four of the nine rows go to FedWatch. The comparison is only useful if
-          it is allowed to lose.
+          A missing estimate means RateRadar lacks a usable quote or calculation
+          for that decision. The official calendar is still available.
         </p>
       </section>
 
@@ -245,15 +223,13 @@ export default function FedWatchAlternativePage() {
       <section className="my-12">
         <SectionLabel>Which to use</SectionLabel>
         <h2 className="mt-2 font-serif text-3xl font-medium leading-tight text-ink">
-          Honestly, both
+          Choose by the question you need to answer
         </h2>
         <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft">
-          Use FedWatch when you want the exchange&apos;s own live read on a
-          single meeting, or when you need contract-level depth. Use RateRadar
-          when you want the same question answered on your phone, want to see
-          how the answer changed over the past 60 days, want the ECB calendar
-          beside the Fed one, or want to be told when something moves rather
-          than checking.
+          For CME’s own probability estimates and historical downloads,
+          open FedWatch. For a reminder before a decision or an alert
+          when the leading Fed estimate changes, set your preferences
+          in RateRadar.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
           <AppStoreBadge slug="alt-fedwatch-footer" />
@@ -293,7 +269,7 @@ export default function FedWatchAlternativePage() {
             href="/"
             className="text-cut underline-offset-4 hover:text-ink hover:underline"
           >
-            live dashboard
+            Fed and ECB dashboard
           </Link>
           .
         </p>

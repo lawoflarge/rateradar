@@ -2,12 +2,12 @@ import Foundation
 
 /// Pure logic for RateRadar alerts — meeting reminders and rate-shift alerts.
 /// No I/O, no UNUserNotificationCenter: all scheduling and persistence lives in
-/// NotificationsManager. Kept pure so the trigger rules are unit-tested, in the
+/// AlertScheduler. Kept pure so the trigger rules are unit-tested, in the
 /// same spirit as InterstitialPolicy.
 ///
 /// Two alert kinds:
 ///  - Meeting reminder: a deterministic heads-up the evening before and the
-///    morning of each upcoming Fed/ECB decision, carrying the current odds.
+///    morning of each upcoming Fed/ECB decision, including its Berlin time.
 ///  - Rate-shift alert: fired from a background refresh when the most-likely
 ///    outcome for a meeting flips, or its probability moves by at least
 ///    `thresholdPP` percentage points since the last seen snapshot. This is the
@@ -22,6 +22,13 @@ enum AlertEngine {
         var meetingId: String
         var topLabel: String
         var topProbability: Double   // 0...1
+        var capturedAt: Date?
+        var expiresAt: Date?
+
+        func isUsable(at now: Date, before next: Date) -> Bool {
+            guard let capturedAt, let expiresAt else { return false }
+            return capturedAt < next && next <= now && now < expiresAt
+        }
     }
 
     /// Default trigger: the leading probability moves by at least this many
@@ -60,7 +67,7 @@ enum AlertEngine {
         meetingId: String,
         thresholdPP: Double = defaultThresholdPP
     ) -> ShiftAlert? {
-        guard let prev = previous else { return nil }
+        guard let prev = previous, prev.meetingId == meetingId else { return nil }
         let flipped = prev.topLabel != currentTopLabel
         let deltaPP = (currentTopProbability - prev.topProbability) * 100
         guard flipped || abs(deltaPP) >= thresholdPP else { return nil }
@@ -84,25 +91,22 @@ enum AlertEngine {
 
     enum ReminderKind { case dayBefore, meetingDay }
 
-    /// Title + body for a meeting reminder carrying the current leading outcome.
-    static func reminderContent(
-        bankShort: String,
-        kind: ReminderKind,
-        topLabel: String,
-        topProbability: Double
-    ) -> (title: String, body: String) {
-        let nowPct = pct(topProbability)
-        switch kind {
-        case .dayBefore:
-            return (
-                "\(bankShort) decides tomorrow",
-                "Market is pricing \(topLabel.lowercased()) at \(nowPct)%. Tap for the full odds."
-            )
-        case .meetingDay:
-            return (
-                "\(bankShort) decides today",
-                "Heading in: \(topLabel.lowercased()) at \(nowPct)%. Tap for the live odds."
-            )
-        }
+    // Reminders are scheduled weeks in advance. Never embed a market snapshot.
+    static func reminderContent(meeting: Meeting, kind: ReminderKind) -> (title: String, body: String)? {
+        guard let release = meeting.release else { return nil }
+        let day = kind == .dayBefore ? "tomorrow" : "today"
+        return (
+            "\(meeting.bankCode.shortName) decides \(day)",
+            "Scheduled decision · \(RateMath.berlinTimestamp(release))"
+        )
+    }
+
+    static func reminderComponents(for meeting: Meeting, kind: ReminderKind, now: Date) -> DateComponents? {
+        let calendar = RateMath.berlin
+        guard meeting.status == .scheduled, let day = meeting.date,
+              let base = calendar.date(byAdding: .day, value: kind == .dayBefore ? -1 : 0, to: day),
+              let fire = calendar.date(bySettingHour: kind == .dayBefore ? 18 : 8, minute: 0, second: 0, of: base),
+              fire > now else { return nil }
+        return calendar.dateComponents([.calendar, .timeZone, .year, .month, .day, .hour, .minute], from: fire)
     }
 }

@@ -5,12 +5,14 @@ import Link from "next/link";
 import { AdSlot } from "@/components/AdSlot";
 import { AppStoreBadge } from "@/components/AppStoreBadge";
 import { ScenarioBuilder } from "@/components/ScenarioBuilder";
+import { ForecastWindow } from "@/components/ForecastWindow";
 import { Rule } from "@/components/Rule";
 import { SectionLabel } from "@/components/SectionLabel";
 import { AD_SLOTS } from "@/lib/ad-slots";
+import { forecastExpiresAt } from "@/lib/snapshots";
 import { getFedProbabilities } from "@/lib/data";
 
-export const revalidate = 300;
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "Rate scenarios · what-if conditional paths",
@@ -27,7 +29,6 @@ export const metadata: Metadata = {
 
 export default async function ScenariosPage() {
   const fed = await getFedProbabilities();
-  // The database feed uses zero placeholders for every post-meeting rate.
   // A conditional path needs a real anchor and a later meeting to project.
   const hasPath = fed.length > 1 && fed.every(({ outcomes }) =>
     outcomes.some((outcome) => outcome.post_meeting_rate !== 0) &&
@@ -61,7 +62,13 @@ export default async function ScenariosPage() {
       <Rule />
       <div className="mt-6">
         {hasPath ? (
-          <ScenarioBuilder fed={fed} />
+          <ForecastWindow
+            expiresAt={forecastExpiresAt(fed)}
+            sourceDate={fed[0].source_date}
+            capturedAt={fed[0].snapshot_at}
+          >
+            <ScenarioBuilder fed={fed} />
+          </ForecastWindow>
         ) : (
           <p>There is no complete Fed rate path available right now.{" "}
             <Link className="underline underline-offset-4" href="/percentage-point-calculator">Try a sample probability comparison.</Link>

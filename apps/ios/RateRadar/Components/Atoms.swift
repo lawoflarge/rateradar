@@ -66,64 +66,102 @@ struct BrandMarkView: View {
     }
 }
 
-// MARK: - NavBar (NavBar.tsx): sticky top bar, brand left, wrapping links right.
+// MARK: - Navigation
 
 struct NavBarView: View {
     @Environment(Router.self) private var router
 
-    private static let links: [(route: Route, label: String)] = [
-        (.fed, "Fed"),
-        (.ecb, "ECB"),
-        (.compare, "Fed vs ECB"),
-        (.scenarios, "Scenarios"),
-        (.methodology, "Methodology"),
-        (.glossary, "Glossary"),
-        (.brokers, "Brokers"),
-        (.about, "About"),
-        (.alerts, "Alerts"),
-        // RootView routes .privacy to PrivacyView, but nothing linked to it, so
-        // the privacy policy was unreachable inside the app.
-        (.privacy, "Privacy"),
-    ]
-
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack(spacing: 4) {
+            if !router.path.isEmpty {
+                Button {
+                    if !router.path.isEmpty { router.path.removeLast() }
+                } label: {
+                    Image(systemName: "chevron.backward")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Back")
+                .accessibilityIdentifier("rr-back")
+            }
+
             Button {
                 router.popToRoot()
             } label: {
-                HStack(spacing: 8) {
-                    BrandMarkView(size: 20)
-                    Text("RateRadar")
-                        .font(.rrSans(14, weight: .semibold))
-                        .tracking(-0.2)
-                        .foregroundStyle(RR.ink)
-                }
-            }
-            .buttonStyle(.plain)
-
-            Spacer(minLength: 8)
-
-            WrappingHStack(spacing: 20, lineSpacing: 6) {
-                ForEach(Self.links, id: \.label) { link in
-                    Button(link.label) {
-                        router.navigate(link.route)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 9) {
+                        BrandMarkView(size: 27)
+                        Text("RateRadar")
+                            .font(.rrSans(19, weight: .semibold))
+                            .tracking(-0.5)
+                            .fixedSize()
                     }
-                    .buttonStyle(.plain)
-                    .font(.rrSans(14))
-                    .foregroundStyle(RR.inkSoft)
+                    BrandMarkView(size: 27)
                 }
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .accessibilityLabel("RateRadar home")
+            .accessibilityIdentifier("rr-home")
+
+            Spacer(minLength: 4)
+
+            Button {
+                if router.path.last != .alerts { router.navigate(.alerts) }
+            } label: {
+                Image(systemName: "bell")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Alerts")
+            .accessibilityIdentifier("rr-alerts")
+
+            Menu {
+                Section("Decisions") {
+                    destination("Federal Reserve", icon: "building.columns", route: .fed)
+                    destination("European Central Bank", icon: "eurosign.circle", route: .ecb)
+                    destination("Fed vs ECB", icon: "arrow.left.arrow.right", route: .compare)
+                    destination("Scenarios", icon: "point.3.connected.trianglepath.dotted", route: .scenarios)
+                }
+                Section("Reference") {
+                    destination("Glossary", icon: "book", route: .glossary)
+                    destination("Methodology", icon: "function", route: .methodology)
+                    destination("Brokers", icon: "briefcase", route: .brokers)
+                }
+                Section {
+                    destination("About", icon: "info.circle", route: .about)
+                    destination("Privacy", icon: "hand.raised", route: .privacy)
+                }
+            } label: {
+                Image(systemName: "line.3.horizontal")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Menu")
+            .accessibilityIdentifier("rr-menu")
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 12)
-        .background(RR.cream.opacity(0.95))
+        .buttonStyle(.plain)
+        .font(.system(size: 20, weight: .medium))
+        .foregroundStyle(RR.ink)
+        .padding(.leading, router.path.isEmpty ? 20 : 6)
+        .padding(.trailing, 12)
+        .padding(.vertical, 6)
+        .background(RR.cream)
         .overlay(alignment: .bottom) {
             Rectangle().fill(RR.ink.opacity(0.15)).frame(height: 1)
         }
     }
+
+    private func destination(_ label: String, icon: String, route: Route) -> some View {
+        Button {
+            if router.path.last != route { router.navigate(route) }
+        } label: {
+            Label(label, systemImage: icon)
+        }
+    }
 }
 
-/// Minimal wrapping layout for the nav links (web: flex-wrap gap-5).
+/// Wrapping layout for chart keys and actions.
 struct WrappingHStack: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 4

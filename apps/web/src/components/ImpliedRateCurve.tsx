@@ -72,8 +72,7 @@ export function ImpliedRateCurve({
           Implied policy-rate path
         </div>
         <div className="mt-1 text-sm text-ink-mute">
-          {bankLabel}. Expected rate at each upcoming meeting, derived from today&apos;s
-          probability distribution.
+          {bankLabel}. Expected rate at each meeting using the displayed futures session.
         </div>
       </div>
       <div className="h-64 w-full">

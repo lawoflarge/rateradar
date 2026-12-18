@@ -17,14 +17,14 @@ final class DeepLinkCenter {
 /// AlertEngine):
 ///  - meeting reminders: local UNCalendarNotificationTriggers the evening before
 ///    and the morning of each upcoming Fed/ECB decision, refreshed on every app
-///    load so the carried odds stay current.
+///    load from the published schedule.
 ///  - rate-shift alerts: a best-effort BGAppRefresh compares the latest snapshot
 ///    to the last one the user saw and posts a local notification on a sharp move.
 ///    No backend, no APNs — fully on-device, honoring the after-session cadence.
 enum AlertScheduler {
 
     static let backgroundTaskId = "com.lawoflarge.rateradar.refresh"
-    private static let snapshotsKey = "rr.alerts.snapshots.v1"
+    private static let snapshotsKey = "rr.alerts.snapshots.v2"
     private static let reminderPrefix = "reminder."
     private static let shiftPrefix = "shift."
 
@@ -33,12 +33,14 @@ enum AlertScheduler {
     /// Requests notification authorization (local only). Returns the granted flag.
     @discardableResult
     static func requestAuthorization() async -> Bool {
+        guard !Config.offlinePreview else { return false }
         let center = UNUserNotificationCenter.current()
         return (try? await center.requestAuthorization(options: [.alert, .badge, .sound])) ?? false
     }
 
     static func authorizationStatus() async -> UNAuthorizationStatus {
-        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        guard !Config.offlinePreview else { return .notDetermined }
+        return await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
     private static func isAuthorized() async -> Bool {
@@ -53,35 +55,26 @@ enum AlertScheduler {
     /// Cancels existing meeting reminders and reschedules them from the current
     /// upcoming meetings. Safe to call on every foreground load.
     @MainActor
-    static func rescheduleMeetingReminders(meetings: [MeetingProbabilities]) async {
+    static func rescheduleMeetingReminders() async {
+        guard !Config.offlinePreview else { return }
         let center = UNUserNotificationCenter.current()
         let stale = await center.pendingNotificationRequests()
             .map(\.identifier)
             .filter { $0.hasPrefix(reminderPrefix) }
         center.removePendingNotificationRequests(withIdentifiers: stale)
 
-        guard AlertPreferences.shared.meetingRemindersEnabled, await isAuthorized() else { return }
+        guard await isAuthorized(), AlertPreferences.shared.meetingRemindersEnabled else { return }
 
         let now = Date()
-        for m in meetings where isUpcoming(m) {
-            guard let top = m.topOutcome else { continue }
-            let bank = m.meeting.bankCode.shortName
-            let day = m.meeting.meetingDate
-
-            for (kind, minusDays, hour) in [
-                (AlertEngine.ReminderKind.dayBefore, 1, 18),
-                (AlertEngine.ReminderKind.meetingDay, 0, 8),
-            ] {
-                guard let dc = components(forISODay: day, minusDays: minusDays, hour: hour),
-                      let fireDate = Calendar.current.date(from: dc), fireDate > now
+        let upcoming = BankCode.allCases.flatMap { DecisionCalendar.upcoming($0, at: now) }
+        for meeting in upcoming {
+            for kind in [AlertEngine.ReminderKind.dayBefore, .meetingDay] {
+                guard let dc = AlertEngine.reminderComponents(for: meeting, kind: kind, now: now),
+                      let copy = AlertEngine.reminderContent(meeting: meeting, kind: kind)
                 else { continue }
-                let copy = AlertEngine.reminderContent(
-                    bankShort: bank, kind: kind,
-                    topLabel: top.label, topProbability: top.probability
-                )
                 schedule(
-                    id: "\(reminderPrefix)\(m.id).\(minusDays == 1 ? "eve" : "day")",
-                    title: copy.title, body: copy.body, meetingId: m.id,
+                    id: "\(reminderPrefix)\(meeting.id).\(kind == .dayBefore ? "eve" : "day")",
+                    title: copy.title, body: copy.body, meetingId: meeting.id,
                     trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: false)
                 )
             }
@@ -94,17 +87,31 @@ enum AlertScheduler {
     /// moves that happen while the app is closed. No notification posted.
     @MainActor
     static func recordSnapshots(meetings: [MeetingProbabilities]) {
-        var snaps = loadSnapshots()
-        for m in meetings where isUpcoming(m) {
-            guard let top = m.topOutcome else { continue }
-            snaps[m.id] = .init(meetingId: m.id, topLabel: top.label, topProbability: top.probability)
+        guard !Config.offlinePreview else { return }
+        guard AlertPreferences.shared.rateShiftEnabled else {
+            saveSnapshots([:])
+            return
         }
-        saveSnapshots(snaps)
+        let now = Date()
+        guard let expiry = meetings.compactMap(\.expiration).min(), expiry > now else {
+            saveSnapshots([:])
+            return
+        }
+        var snapshots: [String: AlertEngine.OutcomeSnapshot] = [:]
+        for m in meetings {
+            guard let top = m.topOutcome else { continue }
+            snapshots[m.id] = .init(
+                meetingId: m.id, topLabel: top.label, topProbability: top.probability,
+                capturedAt: RateMath.parseTimestamp(m.snapshotAt), expiresAt: expiry
+            )
+        }
+        saveSnapshots(snapshots)
     }
 
     // MARK: - Background refresh (rate-shift alerts)
 
     static func registerBackgroundTask() {
+        guard !Config.offlinePreview else { return }
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: backgroundTaskId, using: nil
         ) { task in
@@ -113,15 +120,21 @@ enum AlertScheduler {
         }
     }
 
+    @MainActor
     static func scheduleBackgroundRefresh() {
+        guard !Config.offlinePreview else { return }
+        guard AlertPreferences.shared.rateShiftEnabled else {
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: backgroundTaskId)
+            return
+        }
         let request = BGAppRefreshTaskRequest(identifier: backgroundTaskId)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 6 * 3600)
         try? BGTaskScheduler.shared.submit(request)
     }
 
     private static func handleBackgroundRefresh(_ task: BGAppRefreshTask) {
-        scheduleBackgroundRefresh() // chain the next opportunity
         let work = Task {
+            await scheduleBackgroundRefresh()
             await runShiftCheck()
             task.setTaskCompleted(success: true)
         }
@@ -130,64 +143,42 @@ enum AlertScheduler {
 
     /// Fetches fresh probabilities, compares each upcoming meeting's leading
     /// outcome to the last seen snapshot, and posts a local alert on a sharp move.
+    @MainActor
     static func runShiftCheck() async {
-        let prefs = await MainActor.run {
-            (enabled: AlertPreferences.shared.rateShiftEnabled, threshold: AlertPreferences.shared.thresholdPP)
+        let prefs = AlertPreferences.shared
+        guard !Config.offlinePreview, prefs.rateShiftEnabled, await isAuthorized(),
+              let result = try? await APIClient.shared.fedForecast(),
+              !Task.isCancelled, prefs.rateShiftEnabled else { return }
+        let meetings = result.rows
+        let now = Date()
+        guard let expiry = meetings.compactMap(\.expiration).min(), expiry > now else {
+            saveSnapshots([:])
+            return
         }
-        guard prefs.enabled, await isAuthorized() else { return }
-
-        async let fed = try? APIClient.shared.getProbabilities(bank: .fed)
-        async let ecb = try? APIClient.shared.getProbabilities(bank: .ecb)
-        let meetings = ((await fed) ?? []) + ((await ecb) ?? [])
-        guard !meetings.isEmpty else { return }
-
-        var snaps = await MainActor.run { loadSnapshots() }
-        for m in meetings where isUpcoming(m) {
-            guard let top = m.topOutcome else { continue }
+        let snapshots = loadSnapshots()
+        for m in meetings {
+            guard let top = m.topOutcome, let session = m.sourceDate,
+                  let captured = RateMath.parseTimestamp(m.snapshotAt),
+                  let previous = snapshots[m.id], previous.isUsable(at: now, before: captured)
+            else { continue }
             if let alert = AlertEngine.detectShift(
                 bankShort: m.meeting.bankCode.shortName,
-                previous: snaps[m.id],
+                previous: previous,
                 currentTopLabel: top.label,
                 currentTopProbability: top.probability,
                 meetingId: m.id,
-                thresholdPP: prefs.threshold
+                thresholdPP: prefs.thresholdPP
             ) {
-                schedule(id: "\(shiftPrefix)\(m.id)", title: alert.title, body: alert.body,
+                let stamp = RateMath.berlinTimestamp(captured)
+                schedule(id: "\(shiftPrefix)\(m.id)", title: alert.title,
+                         body: "\(RateMath.shortDateYear(m.meeting.meetingDate)) · \(alert.body) Quotes \(RateMath.shortDateYear(session)) · calculated \(stamp).",
                          meetingId: m.id, trigger: nil)
             }
-            snaps[m.id] = .init(meetingId: m.id, topLabel: top.label, topProbability: top.probability)
         }
-        await MainActor.run { saveSnapshots(snaps) }
+        recordSnapshots(meetings: meetings)
     }
 
     // MARK: - Helpers
-
-    private static func isUpcoming(_ m: MeetingProbabilities) -> Bool {
-        guard m.meeting.status == .scheduled, let date = m.meeting.date else { return false }
-        // Keep meetings through the end of their decision day.
-        return date.addingTimeInterval(24 * 3600) > Date()
-    }
-
-    /// DateComponents (interpreted in the user's local calendar) for the meeting
-    /// calendar day shifted back `minusDays`, at `hour:00`.
-    private static func components(forISODay day: String, minusDays: Int, hour: Int) -> DateComponents? {
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(identifier: "UTC")!
-        let f = DateFormatter()
-        f.calendar = utc
-        f.timeZone = utc.timeZone
-        f.dateFormat = "yyyy-MM-dd"
-        guard let base = f.date(from: day),
-              let shifted = utc.date(byAdding: .day, value: -minusDays, to: base) else { return nil }
-        let ymd = utc.dateComponents([.year, .month, .day], from: shifted)
-        var dc = DateComponents()
-        dc.year = ymd.year
-        dc.month = ymd.month
-        dc.day = ymd.day
-        dc.hour = hour
-        dc.minute = 0
-        return dc
-    }
 
     private static func schedule(
         id: String, title: String, body: String, meetingId: String,

@@ -19,7 +19,7 @@ export const TERMS: GlossaryTerm[] = [
   {
     slug: "fomc",
     term: "FOMC",
-    def: "Federal Open Market Committee. The 12-member body at the Federal Reserve that sets the US policy interest rate. Meets 8 times per year.",
+    def: "The Federal Open Market Committee sets the target range for the federal funds rate. Some meetings focus on strategy. The October 2027 discussion has no scheduled rate decision.",
   },
   {
     slug: "fed-funds-target-rate",
