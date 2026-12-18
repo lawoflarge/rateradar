@@ -1,0 +1,38 @@
+{
+  "meeting_id": "FED-2027-01-27",
+  "bank_code": "FED",
+  "meeting_date": "2027-01-27",
+  "series": {
+    "-50": [
+      {
+        "snapshot_at": "2026-12-18T21:37:53+00:00",
+        "probability": 0.0
+      }
+    ],
+    "-25": [
+      {
+        "snapshot_at": "2026-12-18T21:37:53+00:00",
+        "probability": 0.0
+      }
+    ],
+    "0": [
+      {
+        "snapshot_at": "2026-12-18T21:37:53+00:00",
+        "probability": 0.1199951171875
+      }
+    ],
+    "25": [
+      {
+        "snapshot_at": "2026-12-18T21:37:53+00:00",
+        "probability": 0.8800048828125
+      }
+    ],
+    "50": [
+      {
+        "snapshot_at": "2026-12-18T21:37:53+00:00",
+        "probability": 0.0
+      }
+    ]
+  },
+  "top_shifts": []
+}
