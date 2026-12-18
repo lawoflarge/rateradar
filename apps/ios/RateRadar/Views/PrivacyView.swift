@@ -4,7 +4,7 @@ import SwiftUI
 /// Static editorial page: serif H1/H2s, lg body copy, ink links underlined
 /// in amber on the web (mailto / external policy links).
 struct PrivacyView: View {
-    private static let lastUpdated = "2026-10-11"
+    private static let lastUpdated = "2026-12-18"
 
     var body: some View {
         ScrollView {
@@ -28,7 +28,7 @@ struct PrivacyView: View {
                 .font(.rrSerif(48, weight: .medium))
                 .tracking(-0.5)
                 .foregroundStyle(RR.ink)
-            Text("We keep data collection minimal and we don't sell your data. RateRadar is funded by Google AdSense advertising, which means ad-related cookies and identifiers are used on this site. This page tells you exactly what happens.")
+            Text("RateRadar does not sell your personal data. The app uses Google AdMob. The website can show Google AdSense ads. This policy explains how alerts, advertising and website analytics work and how to manage your choices.")
                 .font(.rrSans(18))
                 .lineSpacing(7)
                 .foregroundStyle(RR.inkSoft)
@@ -78,21 +78,22 @@ struct PrivacyView: View {
             h2("2. What we collect directly")
             paragraph(plain("There are no accounts, no sign-ups, no email forms, and no personal usage profiles. What we collect ourselves:"))
             bulletList([
-                strong("Push notification tokens") + plain(" (iOS app only). If you opt in to rate-shift alerts in the RateRadar iOS app, your device registers an Apple Push Notification token (APNs device token) with our server so we can deliver alerts. The token identifies your device, not you. We never link it to your name, email, or any other identifier. RateRadar has no user accounts. Tokens are stored only for delivery and are rotated/revoked by iOS when you uninstall the app or disable notifications."),
-                strong("Standard request logs") + plain(" (rateradar-web.vercel.app). Our hosting provider, Vercel, records standard HTTP request metadata (IP address, user agent, path, timestamp) for operational purposes such as abuse prevention and performance monitoring. These logs are not linked to any user identifier, are kept for short retention windows, and are not sold or shared."),
+                strong("Alerts on iPhone and iPad.") + plain(" With permission, RateRadar schedules reminders on your device. If you enable rate-shift alerts, the app can fetch public Fed estimates in the background and compare them on your device. Earlier versions may register with Apple for remote notifications. RateRadar does not send a push token to our servers."),
+                strong("Website analytics.") + plain(" We use Vercel Web Analytics to count page views, visits and App Store link clicks. Click events include the page path and link placement. App Store links can include a campaign code for Apple’s reporting. We do not send percentage calculator inputs to analytics."),
+                strong("Standard request logs.") + plain(" Vercel hosts the website and processes standard HTTP request details, including IP address, user agent, path and time, to deliver pages, prevent abuse and monitor performance."),
             ])
         }
     }
 
     private var section3: some View {
         Group {
-            h2("3. Advertising (Google AdSense)")
-            paragraph(plain("RateRadar shows ads via ") + strong("Google AdSense") + plain(". Ads pay for the data pipeline, the hosting, and the time spent building features. We do not sell user data; the relationship is between you and Google as a third-party ad provider."))
+            h2("3. Advertising and consent")
+            paragraph(plain("RateRadar is supported by advertising. The website can show Google AdSense ads. The app uses Google AdMob."))
             bulletList([
                 strong("Cookies and identifiers.") + plain(" Google may set cookies and read device identifiers when it serves ads on this site, for the purposes of ad delivery, frequency capping, attribution, and ad personalization."),
-                strong("EU/EEA/UK consent.") + plain(" If you visit from the EU, EEA, or UK, a consent banner powered by Google Funding Choices appears on your first visit. The banner uses the IAB Transparency & Consent Framework (TCF v2.2). You can consent to personalized ads, reject them (you'll still see non-personalized ads), or manage individual vendor purposes."),
-                strong("Other regions.") + plain(" Outside the EU/EEA/UK, ads are served with personalization unless you opt out via Google's controls (see §6 below). Where U.S. state privacy laws apply (for example, California's CCPA/CPRA), our use of AdSense may be classified as \"sharing\" personal information for cross-context behavioral advertising."),
-                strong("iOS app.") + plain(" The RateRadar iOS app shows ads via Google AdMob (a native ad SDK). On first use, iOS asks for App Tracking Transparency permission; only if you allow tracking may Google access the iOS Advertising Identifier (IDFA) to personalize ads and detect ad fraud. If you decline, ads are still shown without IDFA-based tracking. In the EU/EEA/UK, a Google consent form lets you choose between personalized and non-personalized ads."),
+                strong("Consent on the web.") + plain(" Where required, Google can display a consent form for ads and cookies. Your choices, browser settings and region affect which ads can appear."),
+                strong("Other regions.") + plain(" You can manage ad personalization using the Google controls in section 6. Under some U.S. state privacy laws, including California’s CCPA/CPRA, using AdSense may count as sharing personal information for cross-context behavioral advertising."),
+                strong("iPhone and iPad.") + plain(" Google AdMob may process IP addresses, device identifiers, app interactions and diagnostics to deliver and measure ads and prevent fraud. Google may infer an approximate location from an IP address. Access to the iOS advertising identifier (IDFA) requires your permission through App Tracking Transparency. Declining tracking does not disable all ads or data processing."),
             ])
         }
     }
@@ -105,7 +106,7 @@ struct PrivacyView: View {
                 plain("We do not share data with data brokers."),
                 plain("We do not combine RateRadar data with data from third-party apps, websites, or services for our own tracking purposes."),
                 plain("We do not access the iOS Advertising Identifier (IDFA) without your explicit App Tracking Transparency consent."),
-                plain("We use anonymous recommendation counts, but no fingerprinting, location tracking, microphone, camera, contacts, or health-data access."),
+                plain("We do not request access to your GPS location, microphone, camera, contacts or health data."),
             ])
         }
     }
@@ -115,10 +116,9 @@ struct PrivacyView: View {
             h2("5. Service providers")
             paragraph(plain("We use a small set of infrastructure and advertising providers to operate the service. Each only sees the minimum data needed to do their job."))
             bulletList([
-                strong("Vercel") + plain(" hosts the website and serverless functions. Sees standard HTTP request metadata."),
-                strong("Supabase") + plain(" stores probability snapshots and meeting metadata (public market data; no user information)."),
-                strong("Apple Push Notification Service") + plain(" (APNs) delivers iOS push notifications. Sees the device token and message payload (no personal information)."),
-                strong("Google LLC") + plain(" provides advertising via Google AdSense (web) and Google AdMob (iOS app), and consent management via Google Funding Choices. Google's use of data is governed by its ") + inkLink("Advertising Privacy & Terms", "https://policies.google.com/technologies/ads") + plain(" and its ") + inkLink("Privacy Policy", "https://policies.google.com/privacy") + plain("."),
+                strong("Vercel") + plain(" hosts the website and serverless functions. It processes website analytics and standard request logs."),
+                strong("Supabase") + plain(" hosts public meeting data, probability snapshots and the aggregate recommendation counters described above."),
+                strong("Google LLC") + plain(" provides advertising via Google AdSense (web) and Google AdMob (iOS app), and consent management for the website and app. Google's use of data is governed by its ") + inkLink("Advertising Privacy & Terms", "https://policies.google.com/technologies/ads") + plain(" and its ") + inkLink("Privacy Policy", "https://policies.google.com/privacy") + plain("."),
             ])
         }
     }
@@ -127,9 +127,9 @@ struct PrivacyView: View {
         Group {
             h2("6. Your rights and controls")
             bulletList([
-                strong("EU/EEA/UK consent.") + plain(" You can change or withdraw your ad consent at any time. To re-open the consent banner, clear cookies for this site or use your browser's privacy controls; the banner will appear again on your next visit."),
+                strong("Ad consent.") + plain(" In the app, open About and choose Ad privacy options when available. Change tracking permissions in iOS Settings under Privacy & Security. On the website, use the consent controls when shown or manage site data in your browser."),
                 strong("Google personalization controls.") + plain(" You can opt out of ad personalization across Google services at ") + inkLink("adssettings.google.com", "https://adssettings.google.com") + plain("."),
-                strong("Push notifications.") + plain(" You can disable push notifications in iOS Settings at any time. To remove your APNs token from our server entirely, simply uninstall the app, and iOS will notify our server so the token will be deleted."),
+                strong("Notifications.") + plain(" Use Alerts in RateRadar to change reminder and rate-shift settings. You can turn off notifications for RateRadar at any time in iOS Settings."),
                 strong("Other requests.") + plain(" For data access, deletion, or any other privacy request, email ") + inkLink("levin.schwab@gmx.de", "mailto:levin.schwab@gmx.de") + plain(" and we will respond within 30 days."),
             ])
         }

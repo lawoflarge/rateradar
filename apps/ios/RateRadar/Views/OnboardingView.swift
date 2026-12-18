@@ -49,7 +49,7 @@ struct OnboardingView: View {
                 guard !busy else { return }
                 busy = true
                 Task {
-                    _ = await NotificationsManager.requestPushPermission()
+                    _ = await AlertScheduler.requestAuthorization()
                     complete()
                 }
             } label: {
