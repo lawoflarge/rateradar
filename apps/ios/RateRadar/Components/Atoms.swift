@@ -139,6 +139,7 @@ struct NavBarView: View {
             }
             .accessibilityLabel("Menu")
             .accessibilityIdentifier("rr-menu")
+            .modifier(CancelReviewOnInteraction())
         }
         .buttonStyle(.plain)
         .font(.system(size: 20, weight: .medium))

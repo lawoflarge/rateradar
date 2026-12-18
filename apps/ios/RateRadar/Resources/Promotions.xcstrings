@@ -23,6 +23,17 @@
         }
       }
     },
+    "writeReview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write an App Store review"
+          }
+        }
+      }
+    },
     "storeUnavailableTitle": {
       "localizations": {
         "en": {
