@@ -90,11 +90,15 @@ struct AboutView: View {
                 Button("Ad privacy options") {
                     AdsManager.shared.presentPrivacyOptions()
                 }
+                .disabled(AdsManager.shared.checkingConsent)
                 .buttonStyle(.plain)
                 .font(.rrSans(18))
                 .foregroundStyle(RR.cut)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 16)
+                if AdsManager.shared.privacyOptionsFailed {
+                    paragraph(plain("Privacy options couldn’t load. Try again."))
+                }
             }
         }
     }
