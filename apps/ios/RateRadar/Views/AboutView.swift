@@ -52,7 +52,7 @@ struct AboutView: View {
                 .font(.rrSerif(48, weight: .medium))
                 .tracking(-0.5)
                 .foregroundStyle(RR.ink)
-            Text("See where rates are headed. Before the meeting.")
+            Text("Follow Fed and ECB decision dates in Berlin time.")
                 .font(.rrSans(18))
                 .lineSpacing(7)
                 .foregroundStyle(RR.inkSoft)
@@ -64,22 +64,21 @@ struct AboutView: View {
 
     private var intro: some View {
         Group {
-            paragraph(plain("Retail traders and macro-curious investors rely on two disconnected tools to read central-bank rate expectations: ") + strong("CME FedWatch") + plain(" for the Fed and ") + strong("ECB Watch") + plain(" for the ECB. Both have the same four gaps:"))
-                .padding(.top, 24) // header mb-10 (40) collapsed with p my-4 → 40 total (16 + 24)
+            paragraph(plain("Use the calendar to see when the next decision is due, even offline."))
+                .padding(.top, 24)
             bulletList([
-                strong("No historical probability tracking.") + plain(" You see today's odds but can't see how they moved last week."),
-                strong("Fragmented.") + plain(" No single product covers Fed and ECB."),
-                strong("Dated UX.") + plain(" Dense tables, poor mobile, no sharing."),
-                strong("No engagement loop.") + plain(" No alerts, no widgets, no iOS app."),
+                strong("Fed estimates") + plain(" show how futures prices translate to possible rate changes when current data is available."),
+                strong("ECB decisions") + plain(" show the published schedule and available policy reference."),
+                strong("History") + plain(" shows up to 60 days of available Fed estimates."),
+                strong("Optional alerts") + plain(" can remind you of either bank’s decisions and flag shifts in Fed estimates."),
             ])
-            paragraph(plain("RateRadar fixes all four. We combine Fed + ECB in a modern interface, expose 60 days of historical probability charts, and make every meeting snapshot shareable. This iOS app adds meeting-day push notifications on top."))
         }
     }
 
     private var honest: some View {
         Group {
-            h2("How we stay honest")
-            paragraph(plain("Every number you see is computed in-house from licensed-free futures and OIS prices, using the ") + cutLink("public CME methodology", "rateradar://methodology") + plain(". We don't scrape CME or ECB Watch. Every snapshot is validated against live data; divergences are logged and fixed."))
+            h2("Where the numbers come from")
+            paragraph(plain("Decision dates come from the central banks. Fed estimates depend on market prices. Read the ") + cutLink("methodology", "rateradar://methodology") + plain(" for the calculation and its limits."))
         }
     }
 
@@ -87,7 +86,7 @@ struct AboutView: View {
         Group {
             h2("How we stay free")
             paragraph(plain("Ads (Google AdSense / AdMob on iOS) and transparent broker affiliate partnerships (see ") + cutLink("/brokers", "rateradar://brokers") + plain(") cover the infrastructure costs. A Pro tier with custom alerts, CSV/API export, and advanced conditional scenarios is planned for later."))
-            if AdsManager.shared.privacyOptionsRequired {
+            if !Config.offlinePreview, AdsManager.shared.privacyOptionsRequired {
                 Button("Ad privacy options") {
                     AdsManager.shared.presentPrivacyOptions()
                 }

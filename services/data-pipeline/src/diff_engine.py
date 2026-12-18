@@ -33,10 +33,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
+
+from .fed_fetcher import (
+    decision_time,
+    outcomes_around,
+    published_midpoint,
+    quote_is_current,
+    upcoming_decisions,
+)
+
+BERLIN = ZoneInfo("Europe/Berlin")
 
 
 @dataclass(frozen=True)
@@ -53,6 +65,7 @@ class Snapshot:
     bank_code: str
     snapshot_at: str
     rows: list[SnapshotRow]
+    source_date: date | None = None
 
 
 @dataclass(frozen=True)
@@ -71,46 +84,161 @@ class Actual:
     effective_date: str
 
 
-def load_snapshot(snapshots_dir: Path, bank: str) -> Snapshot | None:
-    """Read <snapshots_dir>/<bank>/latest.json. Returns None if missing."""
-    path = snapshots_dir / bank.lower() / "latest.json"
-    if not path.exists():
+def _session(value: Any) -> date | None:
+    if value is None:
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
-    rows = [
-        SnapshotRow(
-            meeting_date=r["meeting_date"],
-            outcome_label=r["outcome_label"],
-            outcome_delta_bps=r["outcome_delta_bps"],
-            probability=float(r["probability"]),
-            post_meeting_rate=float(r["post_meeting_rate"]),
-        )
-        for r in data.get("rows", [])
-    ]
-    return Snapshot(
-        bank_code=str(data["bank_code"]).upper(),
-        snapshot_at=str(data["snapshot_at"]),
-        rows=rows,
+    day = date.fromisoformat(value)
+    if value != day.isoformat():
+        raise ValueError("Noncanonical session")
+    return day
+
+
+def _instant(value: Any) -> datetime:
+    when = datetime.fromisoformat(value)
+    if when.tzinfo is None:
+        raise ValueError("Missing capture zone")
+    return when
+
+
+def _valid_distribution(rows: list[SnapshotRow]) -> bool:
+    """Accept the same five outcomes and rounding tolerance as the public API."""
+    if len(rows) != 5:
+        return False
+    for row in rows:
+        if (
+            type(row.outcome_delta_bps) is not int
+            or type(row.probability) not in (int, float)
+            or not 0 <= row.probability <= 1
+            or type(row.post_meeting_rate) not in (int, float)
+            or not math.isfinite(row.post_meeting_rate)
+        ):
+            return False
+    ordered = sorted(rows, key=lambda row: row.outcome_delta_bps)
+    expected = outcomes_around(ordered[2].post_meeting_rate)
+    return abs(sum(row.probability for row in rows) - 1) <= 0.00025 and all(
+        row.outcome_delta_bps == spec.delta_bps
+        and row.outcome_label == spec.label
+        and abs(row.post_meeting_rate - spec.post_meeting_rate) < 0.000001
+        for row, spec in zip(ordered, expected, strict=True)
     )
 
 
-def load_series(snapshots_dir: Path, bank: str) -> dict[str, list[SeriesPoint]]:
-    """Read <snapshots_dir>/<bank>/series.json. Returns {} if missing."""
-    path = snapshots_dir / bank.lower() / "series.json"
-    if not path.exists():
-        return {}
-    data = json.loads(path.read_text(encoding="utf-8"))
-    out: dict[str, list[SeriesPoint]] = {}
-    for meeting_date, points in (data.get("series") or {}).items():
-        out[meeting_date] = [
-            SeriesPoint(
-                snapshot_at=str(p["snapshot_at"]),
-                outcome_label=str(p["outcome_label"]),
-                delta_bps=int(p["delta_bps"]),
-                probability=float(p["probability"]),
+def load_snapshot(snapshots_dir: Path, bank: str) -> Snapshot | None:
+    """Require one dated, continuous market curve. Never publish spot or demo data."""
+    path = snapshots_dir / bank.lower() / "latest.json"
+    if bank != "FED" or not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        captured = _instant(data["snapshot_at"])
+        basis = data.get("estimation_basis")
+        if data.get("bank_code") != bank or not str(basis).startswith("forward-implied"):
+            return None
+        by_day: dict[str, list[SnapshotRow]] = {}
+        session = _session(data.get("source_date"))
+        for r in data["rows"]:
+            day = date.fromisoformat(r["meeting_date"]).isoformat()
+            if day != r["meeting_date"] or r.get("estimation_basis", basis) != basis:
+                return None
+            quote = _session(r.get("source_date", data.get("source_date")))
+            if quote is None or (session is not None and session != quote):
+                return None
+            session = quote
+            by_day.setdefault(day, []).append(
+                SnapshotRow(
+                    day,
+                    r["outcome_label"],
+                    r["outcome_delta_bps"],
+                    r["probability"],
+                    r["post_meeting_rate"],
+                )
             )
-            for p in points
-        ]
+        if session is None or not quote_is_current(session, captured, captured):
+            return None
+        expected = published_midpoint(captured)
+        rows = []
+        for day in sorted(by_day):
+            group = by_day[day]
+            if not _valid_distribution(group):
+                return None
+            hold = next(r.post_meeting_rate for r in group if r.outcome_delta_bps == 0)
+            if expected is not None and abs(hold - expected) > 0.0002:
+                return None
+            expected = hold + sum(r.probability * r.outcome_delta_bps for r in group) / 100
+            rows.extend(group)
+        return Snapshot(bank, data["snapshot_at"], rows, session) if rows else None
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError, FileNotFoundError):
+        return None
+
+
+def load_series(
+    snapshots_dir: Path, bank: str, now: datetime | None = None
+) -> dict[str, list[SeriesPoint]]:
+    """Keep whole valid runs only. Older historical runs may lack a quote day."""
+    path = snapshots_dir / bank.lower() / "series.json"
+    if bank != "FED" or not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or data.get("bank_code") != bank:
+        return {}
+    series = data.get("series")
+    if not isinstance(series, dict):
+        return {}
+    out: dict[str, list[SeriesPoint]] = {}
+    for day, points in series.items():
+        try:
+            meeting = date.fromisoformat(day)
+        except ValueError:
+            continue
+        if day != meeting.isoformat() or not isinstance(points, list):
+            continue
+        cutoff = decision_time(bank, meeting)
+        runs: dict[datetime, list[dict[str, Any]]] = {}
+        for point in points:
+            try:
+                instant = _instant(point["snapshot_at"])
+            except (TypeError, KeyError, ValueError):
+                continue
+            if instant < cutoff and (now is None or instant <= now):
+                runs.setdefault(instant, []).append(point)
+        valid: list[SeriesPoint] = []
+        for captured, run in sorted(runs.items()):
+            try:
+                sessions = {_session(p.get("source_date")) for p in run}
+                if len(sessions) != 1 or any(
+                    not str(p.get("estimation_basis")).startswith("forward-implied") for p in run
+                ):
+                    continue
+                session = sessions.pop()
+                if session is not None and not quote_is_current(session, captured, captured):
+                    continue
+                rows = [
+                    SnapshotRow(
+                        day,
+                        p["outcome_label"],
+                        p["delta_bps"],
+                        p["probability"],
+                        p["post_meeting_rate"],
+                    )
+                    for p in run
+                ]
+                if _valid_distribution(rows):
+                    valid.extend(
+                        SeriesPoint(
+                            run[0]["snapshot_at"],
+                            row.outcome_label,
+                            row.outcome_delta_bps,
+                            row.probability,
+                        )
+                        for row in rows
+                    )
+            except (KeyError, TypeError, ValueError, OverflowError, FileNotFoundError):
+                continue
+        if valid:
+            out[day] = valid
     return out
 
 
@@ -141,10 +269,7 @@ def _normalise_meeting_id(meeting_id: str) -> str:
     return f"{bank.upper()}-{rest}" if rest else meeting_id
 
 
-# Minimum age of the "prior" snapshot point we compare against.
-# Cron runs twice a day (~18h and ~22h UTC). To get a true "yesterday vs today"
-# delta — not "this morning vs this afternoon" — require the prior point to
-# be at least PRIOR_MIN_AGE_HOURS old.
+# Exclude intraday shifts between the two scheduled checks.
 PRIOR_MIN_AGE_HOURS = 18
 
 
@@ -160,18 +285,18 @@ def _pick_prior_point(
     ]
     if not candidates:
         return None
-    return max(candidates, key=lambda p: p.snapshot_at)
+    return max(candidates, key=lambda p: datetime.fromisoformat(p.snapshot_at))
 
 
 def compute_brief(
     fed_snapshot: Snapshot,
-    ecb_snapshot: Snapshot,
+    ecb_snapshot: Snapshot | None,
     fed_series: dict[str, list[SeriesPoint]],
     ecb_series: dict[str, list[SeriesPoint]],
     *,
     now: datetime | None = None,
 ) -> dict[str, Any]:
-    """Return the Daily Brief JSON for `now` (defaults to UTC now).
+    """Return the daily brief using the portfolio's Berlin calendar day.
 
     Schema:
       {
@@ -192,10 +317,12 @@ def compute_brief(
       }
     """
     now = now or datetime.now(UTC)
-    today = now.date().isoformat()
+    today = now.astimezone(BERLIN).date().isoformat()
 
     shifts: list[dict[str, Any]] = []
     for snap, series in ((fed_snapshot, fed_series), (ecb_snapshot, ecb_series)):
+        if snap is None:
+            continue
         for row in snap.rows:
             points = series.get(row.meeting_date) or []
             prior = _pick_prior_point(points, row.outcome_delta_bps, now)
@@ -252,7 +379,7 @@ def compute_meeting_timeline(
     for p in series_points:
         by_outcome.setdefault(p.delta_bps, []).append(p)
     for k in by_outcome:
-        by_outcome[k].sort(key=lambda p: p.snapshot_at)
+        by_outcome[k].sort(key=lambda p: datetime.fromisoformat(p.snapshot_at))
 
     series_out: dict[int, list[dict[str, Any]]] = {}
     for delta_bps, points in by_outcome.items():
@@ -288,29 +415,16 @@ def compute_meeting_timeline(
     }
 
 
-# Window in hours: a series point counts as "day-before snapshot" if its
-# snapshot_at falls between (meeting_midnight - DAY_BEFORE_MAX_HOURS) and
-# (meeting_midnight - DAY_BEFORE_MIN_HOURS).
+# Compare a fixed interval before each official release instant.
 DAY_BEFORE_MIN_HOURS = 12
 DAY_BEFORE_MAX_HOURS = 48
 
 
 def _day_before_snapshot(
-    series_points: list[SeriesPoint], meeting_date: str
+    series_points: list[SeriesPoint], bank: str, meeting_date: str
 ) -> list[SeriesPoint] | None:
-    """Return the snapshot row set taken 12-48h before meeting midnight UTC.
-
-    Returns the list of points (one per outcome) sharing the latest qualifying
-    snapshot_at, or None if no qualifying point exists.
-
-    Uses datetime parsing for the cross-source comparison (cutoffs vs series
-    points) — the lexicographic string compare would silently break if any
-    series point ever carried a non-UTC offset.
-    """
-    # Anchor to meeting noon (12:00 UTC) — central bank decisions happen during
-    # the day, not at midnight. This places evening-before snapshots (e.g. 22:00
-    # the prior day = 14h before noon) squarely inside the 12-48h window.
-    meeting_dt = datetime.fromisoformat(meeting_date + "T12:00:00+00:00")
+    """Return the last run 12 to 48 hours before the scheduled announcement."""
+    meeting_dt = decision_time(bank, date.fromisoformat(meeting_date)).astimezone(UTC)
     upper_dt = meeting_dt - timedelta(hours=DAY_BEFORE_MIN_HOURS)
     lower_dt = meeting_dt - timedelta(hours=DAY_BEFORE_MAX_HOURS)
 
@@ -319,7 +433,7 @@ def _day_before_snapshot(
     ]
     if not qualifying:
         return None
-    chosen_at = max(qualifying, key=lambda p: p.snapshot_at).snapshot_at
+    chosen_at = max(qualifying, key=lambda p: datetime.fromisoformat(p.snapshot_at)).snapshot_at
     return [p for p in qualifying if p.snapshot_at == chosen_at]
 
 
@@ -362,7 +476,7 @@ def compute_scoreboard(
         bank, _, _ = actual.meeting_id.partition("-")
         series = by_bank.get(bank, {})
         meeting_date = actual.meeting_id.split("-", 1)[1]
-        day_before = _day_before_snapshot(series.get(meeting_date, []), meeting_date)
+        day_before = _day_before_snapshot(series.get(meeting_date, []), bank, meeting_date)
         if day_before is None:
             continue  # no usable snapshot — exclude from stats
         top = max(day_before, key=lambda p: p.probability)
@@ -472,7 +586,7 @@ def render_embed_svg(
     Contract: must include "Powered by RateRadar" and stay under 5KB.
     """
     rows_for_meeting = [r for r in snapshot.rows if r.meeting_date == meeting_date]
-    if not rows_for_meeting:
+    if not _valid_distribution(rows_for_meeting):
         return (
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" '
             'width="600" height="200">'
@@ -490,20 +604,21 @@ def render_embed_svg(
     pts = series.get(meeting_date, [])
     top_pts = sorted(
         (p for p in pts if p.delta_bps == top.outcome_delta_bps),
-        key=lambda p: p.snapshot_at,
+        key=lambda p: datetime.fromisoformat(p.snapshot_at),
     )
     sparkline_d = _sparkline_path(
         [p.probability for p in top_pts], x0=360, y0=60, width=220, height=80
     )
 
     pct = round(top.probability * 100)
+    captured = _instant(snapshot.snapshot_at).astimezone(BERLIN).strftime("%Y-%m-%d %H:%M %Z")
     bank_label = "Federal Reserve" if bank_code == "FED" else "European Central Bank"
     outcome_word = "Hold rates" if top.outcome_label == "Hold" else f"Move {top.outcome_label}"
 
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" '
         'width="600" height="200" role="img" '
-        f'aria-label="RateRadar live odds for {bank_code} {meeting_date}">'
+        f'aria-label="RateRadar estimate for {bank_code} {meeting_date}">'
         f'<rect width="600" height="200" fill="{_WIRE["paper"]}"/>'
         f'<text x="20" y="30" font-family="sans-serif" font-size="11" '
         f'letter-spacing="1.5" fill="{_WIRE["ink_mute"]}">'
@@ -518,7 +633,7 @@ def render_embed_svg(
         f'<line x1="20" y1="180" x2="580" y2="180" stroke="{_WIRE["rule"]}"/>'
         f'<text x="20" y="195" font-family="sans-serif" font-size="10" '
         f'fill="{_WIRE["ink_mute"]}">Powered by RateRadar · '
-        f"rateradar-web.vercel.app</text>"
+        f"rateradar-web.vercel.app · {captured}</text>"
         "</svg>"
     )
 
@@ -540,6 +655,23 @@ def _read_existing_brief_index(content_dir: Path) -> list[dict[str, Any]]:
         return []
 
 
+def _current_snapshot(root: Path, bank: str, now: datetime) -> Snapshot | None:
+    """A later forecast is no longer current once its first decision is announced."""
+    snap = load_snapshot(root, bank)
+    if not snap or not snap.rows:
+        return None
+    captured = datetime.fromisoformat(snap.snapshot_at)
+    if captured.tzinfo is None or not now - timedelta(days=4) < captured <= now:
+        return None
+    if snap.source_date is None or not quote_is_current(snap.source_date, captured, now):
+        return None
+    dates = sorted({date.fromisoformat(row.meeting_date) for row in snap.rows})
+    for instant in (captured, now):
+        if dates != upcoming_decisions(bank, instant)[: len(dates)]:
+            return None
+    return snap
+
+
 def run(
     *,
     snapshots_dir: Path,
@@ -555,14 +687,14 @@ def run(
     """
     now = datetime.fromisoformat(now_iso) if now_iso else datetime.now(UTC)
 
-    fed_snap = load_snapshot(snapshots_dir, "FED")
-    ecb_snap = load_snapshot(snapshots_dir, "ECB")
-    fed_series = load_series(snapshots_dir, "FED")
-    ecb_series = load_series(snapshots_dir, "ECB")
+    fed_snap = _current_snapshot(snapshots_dir, "FED", now)
+    ecb_snap = _current_snapshot(snapshots_dir, "ECB", now)
+    fed_series = load_series(snapshots_dir, "FED", now)
+    ecb_series = load_series(snapshots_dir, "ECB", now)
     actuals = load_actuals(actuals_path)
 
     # --- Brief ---
-    if fed_snap and ecb_snap:
+    if fed_snap:
         brief = compute_brief(fed_snap, ecb_snap, fed_series, ecb_series, now=now)
         _write_json(content_dir / "briefs" / f"{brief['date']}.json", brief)
 
@@ -586,14 +718,11 @@ def run(
         )
 
     # --- Per-meeting timelines + embed SVGs (one of each per upcoming meeting) ---
-    today_iso = now.date().isoformat()
     for snap, series in ((fed_snap, fed_series), (ecb_snap, ecb_series)):
         if snap is None:
             continue
         meeting_dates = sorted({r.meeting_date for r in snap.rows})
         for md in meeting_dates:
-            if md < today_iso:
-                continue  # skip past meetings; data is frozen
             tl = compute_meeting_timeline(snap.bank_code, md, series.get(md, []))
             _write_json(content_dir / "meetings" / tl["meeting_id"] / "timeline.json", tl)
             svg = render_embed_svg(snap.bank_code, md, snap, series)

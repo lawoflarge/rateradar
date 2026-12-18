@@ -11,13 +11,14 @@ import {
   ECB_CALENDAR_URL,
   ECB_DECISION_ID,
   ECB_DECISION_TEXT,
+  ECB_DEPOSIT_CHANGE,
   POLICY_REFERENCES,
   upcomingEcbDecisions,
 } from "@/lib/policy-rates";
 
 const source = POLICY_REFERENCES.ECB;
 
-export const revalidate = 300;
+export const revalidate = 0;
 
 const BASE_URL = "https://rateradar-web.vercel.app";
 
@@ -108,7 +109,7 @@ export default function EcbHubPage() {
         </p>
         {next && (
           <div className="mt-4 text-ink-mute">
-            <MeetingCountdown meetingDate={next} />
+            <MeetingCountdown bank="ECB" meetingDate={next} />
           </div>
         )}
         <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -130,11 +131,16 @@ export default function EcbHubPage() {
 
       <section className="my-10 grid gap-8 border-y border-ink/15 py-8 sm:grid-cols-2">
         <div>
-          <SectionLabel>Deposit facility rate</SectionLabel>
+          <SectionLabel>Deposit rate change · {source.date}</SectionLabel>
           <div className="mt-2 font-serif text-2xl font-medium text-ink">
-            {source.rate} effective {source.effectiveDate}
+            {ECB_DEPOSIT_CHANGE}
           </div>
-          <p className="mt-3 text-ink-soft">{ECB_DECISION_TEXT}</p>
+          <p className="mt-1 text-ink-soft">
+            Effective <time dateTime={source.effectiveISO}>{source.effectiveDate}</time>
+          </p>
+          <p className="mt-3 text-ink-soft">
+            The Governing Council announced this {source.changeBps}-basis-point increase on {source.date}.
+          </p>
           <Link className="mt-3 inline-block text-cut underline underline-offset-4" href={`/meeting/${ECB_DECISION_ID}`}>
             December decision details
           </Link>
@@ -148,7 +154,7 @@ export default function EcbHubPage() {
         <div className="sm:border-l sm:border-ink/15 sm:pl-8">
           <SectionLabel>Forward odds</SectionLabel>
           <div className="mt-2 text-ink-soft">
-            RateRadar uses a published deposit rate as its reference and has no market-implied ECB probabilities.
+            This is a dated ECB decision. RateRadar does not publish market-implied ECB probabilities.
           </div>
           <Link
             href="/methodology"
@@ -175,8 +181,14 @@ export default function EcbHubPage() {
               <h2 className="font-serif text-2xl">{year}</h2>
               <ul className="mt-2 divide-y divide-ink/10">
                 {upcoming.filter((date) => date.startsWith(year)).map((date) => (
-                  <li key={date} className="py-3">
-                    <time dateTime={date}>{formatLongDate(date)}</time>
+                  <li key={date}>
+                    <Link
+                      href={`/meeting/ECB-${date}`}
+                      className="flex items-center justify-between gap-3 py-3 hover:text-cut"
+                    >
+                      <time dateTime={date}>{formatLongDate(date)}</time>
+                      <span aria-hidden="true">→</span>
+                    </Link>
                   </li>
                 ))}
               </ul>

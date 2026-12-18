@@ -138,7 +138,7 @@ struct GlossaryTermView: View {
 
     private static var seeItInActionText: AttributedString {
         var s = AttributedString("See it in action on the ")
-        var tracker = AttributedString("live probability tracker")
+        var tracker = AttributedString("decision calendar")
         tracker.link = URL(string: "rateradar://home")
         tracker.foregroundColor = RR.cut
         s += tracker

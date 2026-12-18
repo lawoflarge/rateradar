@@ -89,20 +89,41 @@ final class AlertEngineTests: XCTestCase {
 
     // MARK: reminderContent
 
-    func testDayBeforeReminderCopy() {
-        let c = AlertEngine.reminderContent(
-            bankShort: "Fed", kind: .dayBefore, topLabel: "Hold", topProbability: 0.72
-        )
+    func testFedReminderUsesBerlinDuringDSTGapAndCarriesNoStalePrices() throws {
+        let meeting = try XCTUnwrap(DecisionCalendar.meeting(id: "FED-2027-03-17"))
+        let now = try XCTUnwrap(RateMath.parseISODay("2027-03-16"))
+        let c = try XCTUnwrap(AlertEngine.reminderContent(meeting: meeting, kind: .dayBefore))
         XCTAssertEqual(c.title, "Fed decides tomorrow")
-        XCTAssertTrue(c.body.contains("72%"))
-        XCTAssertTrue(c.body.contains("hold"))
+        XCTAssertTrue(c.body.contains("19:00 Berlin"))
+        XCTAssertFalse(c.body.contains("%"))
+        let fire = try XCTUnwrap(AlertEngine.reminderComponents(for: meeting, kind: .dayBefore, now: now))
+        XCTAssertEqual(fire.timeZone?.identifier, "Europe/Berlin")
+        XCTAssertEqual(fire.date, RateMath.parseTimestamp("2027-03-16T17:00:00Z"))
+        let past = try XCTUnwrap(fire.date)
+        XCTAssertNil(AlertEngine.reminderComponents(for: meeting, kind: .dayBefore, now: past))
     }
 
-    func testMeetingDayReminderCopy() {
-        let c = AlertEngine.reminderContent(
-            bankShort: "ECB", kind: .meetingDay, topLabel: "Cut 25 bps", topProbability: 0.55
-        )
+    func testECBReminderUsesBerlinDuringSummer() throws {
+        let meeting = try XCTUnwrap(DecisionCalendar.meeting(id: "ECB-2027-06-10"))
+        let c = try XCTUnwrap(AlertEngine.reminderContent(meeting: meeting, kind: .meetingDay))
         XCTAssertEqual(c.title, "ECB decides today")
-        XCTAssertTrue(c.body.contains("55%"))
+        XCTAssertTrue(c.body.contains("14:15 Berlin"))
+        XCTAssertFalse(c.body.contains("%"))
+        let now = try XCTUnwrap(RateMath.parseISODay("2027-06-09"))
+        let fire = try XCTUnwrap(AlertEngine.reminderComponents(for: meeting, kind: .meetingDay, now: now))
+        XCTAssertEqual(fire.date, RateMath.parseTimestamp("2027-06-10T06:00:00Z"))
+    }
+
+    func testAlertBaselineMustBeEarlierAndUnexpired() throws {
+        let captured = try XCTUnwrap(RateMath.parseTimestamp("2027-01-27T18:00:00Z"))
+        let release = try XCTUnwrap(RateMath.parseTimestamp("2027-01-27T19:00:00Z"))
+        let before = release.addingTimeInterval(-1)
+        var snapshot = snap("Hold", 0.6)
+        XCTAssertFalse(snapshot.isUsable(at: before, before: before))
+        snapshot.capturedAt = captured
+        snapshot.expiresAt = release
+        XCTAssertTrue(snapshot.isUsable(at: before, before: before))
+        XCTAssertFalse(snapshot.isUsable(at: before, before: captured))
+        XCTAssertFalse(snapshot.isUsable(at: release, before: release))
     }
 }

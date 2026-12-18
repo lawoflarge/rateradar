@@ -11,6 +11,7 @@
 import { ImageResponse } from "next/og";
 import { type NextRequest } from "next/server";
 import { getMeetingById } from "@/lib/data";
+import { forecastCacheControl } from "@/lib/snapshots";
 
 export const runtime = "nodejs";
 
@@ -101,50 +102,17 @@ function loadOgFonts() {
   return ogFontsPromise;
 }
 
-// CDN cache so repeated scrapes of the same OG image don't re-render.
-const OG_CACHE_CONTROL =
-  "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800";
-
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  // ECB source rows are calendar placeholders, not market probabilities.
-  const data = id.startsWith("ECB-") ? null : await getMeetingById(id);
-  if (id.startsWith("ECB-") || data?.meeting.bank_code === "ECB") {
+  const data = await getMeetingById(id);
+  if (!data) {
     return Response.redirect(new URL("/api/og/default", req.url), 307);
   }
 
   const ogFonts = await loadOgFonts();
-
-  if (!data) {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: CREAM,
-            color: INK_MUTE,
-            fontSize: 48,
-            fontFamily: "Inter, sans-serif",
-          }}
-        >
-          Meeting not found
-        </div>
-      ),
-      {
-        width: 1200,
-        height: 630,
-        fonts: ogFonts,
-        headers: { "Cache-Control": OG_CACHE_CONTROL },
-      },
-    );
-  }
 
   const sorted = [...data.outcomes].sort((a, b) => a.delta_bps - b.delta_bps);
   const top = [...data.outcomes].sort((a, b) => b.probability - a.probability)[0];
@@ -392,7 +360,7 @@ export async function GET(
       width: 1200,
       height: 630,
       fonts: ogFonts,
-      headers: { "Cache-Control": OG_CACHE_CONTROL },
+      headers: { "Cache-Control": forecastCacheControl([data]) },
     },
   );
 }

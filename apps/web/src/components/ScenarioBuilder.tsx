@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { ImpliedRateCurve } from "@/components/ImpliedRateCurve";
 import { buildConditional } from "@/lib/scenario";
-import { CURRENT_POLICY_RATES } from "@/lib/policy-rates";
+import { forecastStartingRate } from "@/lib/policy-rates";
 import type { MeetingProbabilities } from "@/lib/types";
 
 interface Props {
@@ -108,7 +108,7 @@ export function ScenarioBuilder({ fed: snapshots }: Props) {
             </span>
             <ImpliedRateCurve
               snapshots={snapshots}
-              startingRate={CURRENT_POLICY_RATES.FED}
+              startingRate={forecastStartingRate(snapshots[0])}
               bankLabel={bankLabel}
             />
           </div>

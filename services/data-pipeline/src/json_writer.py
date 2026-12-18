@@ -20,10 +20,10 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Iterable
 from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Iterable
 
 logger = logging.getLogger(__name__)
 
@@ -118,7 +118,11 @@ def _rebuild_series(bank_dir: Path, bank_code: str) -> Path:
                 continue
             try:
                 file_payload = json.loads(path.read_text(encoding="utf-8"))
-            except Exception:
+            except (OSError, ValueError):
+                logger.warning("Skipping unreadable history file %s", path.name)
+                continue
+            basis = file_payload.get("estimation_basis")
+            if not isinstance(basis, str) or not basis.startswith("forward-implied"):
                 continue
             snap_at = file_payload.get("snapshot_at")
             for row in file_payload.get("rows", []):
@@ -127,6 +131,8 @@ def _rebuild_series(bank_dir: Path, bank_code: str) -> Path:
                     continue
                 point = {
                     "snapshot_at": snap_at,
+                    "estimation_basis": basis,
+                    "source_date": row.get("source_date"),
                     "outcome_label": row.get("outcome_label"),
                     "delta_bps": row.get("outcome_delta_bps"),
                     "probability": row.get("probability"),

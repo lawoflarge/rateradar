@@ -84,7 +84,7 @@ struct MeetingContextView: View {
     /// natively to the methodology screen via OpenURLAction.
     private var footnote: AttributedString {
         var s = AttributedString(
-            "Market-implied probabilities chain meeting-to-meeting. Today's odds already account for the most-likely outcome of prior meetings. See "
+            "Estimates for later meetings depend on the rate path through earlier decisions. See "
         )
         var link = AttributedString("methodology")
         link.link = URL(string: "rateradar://methodology")

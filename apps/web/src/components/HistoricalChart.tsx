@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import type { ProbabilitySeries } from "@/lib/types";
+import { berlinDate, DASHBOARD_TIME_ZONE } from "@/lib/policy-rates";
 
 interface Props {
   meetingId: string;
@@ -29,7 +30,9 @@ const OUTCOME_COLORS: Record<number, string> = {
 
 function formatDateLabel(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return d.toLocaleDateString("en-US", {
+    month: "short", day: "numeric", timeZone: DASHBOARD_TIME_ZONE,
+  });
 }
 
 export function HistoricalChart({
@@ -70,7 +73,7 @@ export function HistoricalChart({
     const dateMap = new Map<string, Record<string, number | string>>();
     for (const s of series) {
       for (const pt of s.series) {
-        const dateKey = pt.snapshot_at.slice(0, 10);
+        const dateKey = berlinDate(new Date(pt.snapshot_at));
         const row = dateMap.get(dateKey) ?? { date: dateKey };
         row[s.label] = Math.round(pt.probability * 1000) / 10; // percent with 1dp
         dateMap.set(dateKey, row);
@@ -112,7 +115,7 @@ export function HistoricalChart({
     <div className="rounded-lg border border-ink/15 bg-cream-soft p-4">
       <div className="mb-3 flex items-center justify-between">
         <div className="text-xs uppercase tracking-wide text-ink-mute">
-          Probability history · last {windowDays} days
+          Probability history · last {windowDays} days · Berlin time
         </div>
         <div className="flex flex-wrap gap-2 text-xs">
           {populatedSeries.map((s) => {
@@ -165,6 +168,7 @@ export function HistoricalChart({
               labelStyle={{ color: "#1A1A1A", marginBottom: "4px" }}
               labelFormatter={(label) =>
                 new Date(String(label)).toLocaleDateString("en-US", {
+                  timeZone: DASHBOARD_TIME_ZONE,
                   weekday: "short",
                   month: "short",
                   day: "numeric",

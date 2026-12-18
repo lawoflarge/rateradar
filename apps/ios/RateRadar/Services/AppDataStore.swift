@@ -1,56 +1,97 @@
 import Foundation
 import Observation
 
-/// App-wide data store: upcoming-meeting probabilities for both banks plus a
-/// per-meeting history cache. Views read this via @Environment.
 @MainActor
 @Observable
 final class AppDataStore {
-    private(set) var fed: [MeetingProbabilities] = []
-    private(set) var ecb: [MeetingProbabilities] = []
+    private(set) var now: Date
+    private(set) var hasLoaded = false
     private(set) var isLoading = false
-    private(set) var errorMessage: String?
+    private(set) var version: String?
 
-    private var histories: [String: [ProbabilitySeries]] = [:]
+    private let api: APIClient
+    private let clock: @Sendable () -> Date
+    private var forecast: [MeetingProbabilities] = []
+    private var expiresAt = Date.distantPast
+    private var lastAttempt: Date?
+    private var histories: [String: (at: Date, series: [ProbabilitySeries])] = [:]
+    private var knownMeetings: [String: Meeting] = [:]
 
-    var hasLoaded: Bool { !fed.isEmpty || !ecb.isEmpty }
-
-    func snapshots(for bank: BankCode) -> [MeetingProbabilities] {
-        bank == .fed ? fed : ecb
+    init(api: APIClient = .shared, clock: @escaping @Sendable () -> Date = { Date() }) {
+        self.api = api
+        self.clock = clock
+        self.now = clock()
     }
 
-    /// Both banks' meetings, Fed first (matches web data ordering on /).
-    var all: [MeetingProbabilities] { fed + ecb }
+    var fed: [MeetingProbabilities] {
+        let current = clock()
+        guard max(now, current) < expiresAt, let lastAttempt, current >= lastAttempt else { return [] }
+        return forecast
+    }
+    var all: [MeetingProbabilities] { fed }
 
     func meeting(id: String) -> MeetingProbabilities? {
-        all.first { $0.meeting.id == id }
+        fed.first { $0.id == id || "FED-\($0.meeting.meetingDate)" == id }
+    }
+
+    func calendarEntry(id: String) -> Meeting? {
+        knownMeetings[id] ?? DecisionCalendar.meeting(id: id)
+    }
+
+    /// Re-evaluate the entire chain on a decision, source expiry or Berlin midnight.
+    /// No polling or network traffic is needed to expire a quote.
+    func nextBoundary() -> Date {
+        let tomorrow = RateMath.berlin.date(byAdding: .day, value: 1, to: RateMath.berlin.startOfDay(for: now))!
+        let decision = BankCode.allCases.compactMap { DecisionCalendar.upcoming($0, at: now).first?.release }.min()
+        return min(tomorrow, decision ?? .distantFuture, expiresAt > now ? expiresAt : .distantFuture)
+    }
+
+    func refreshClock() {
+        now = clock()
+        guard !forecast.isEmpty, now >= expiresAt || now < (lastAttempt ?? now) else { return }
+        forecast = []
+        version = nil
+        expiresAt = .distantPast
+        lastAttempt = nil
+    }
+
+    func resume() async {
+        refreshClock()
+        if let lastAttempt, (0..<300).contains(now.timeIntervalSince(lastAttempt)) { return }
+        await loadAll()
     }
 
     func loadAll() async {
         guard !isLoading else { return }
         isLoading = true
-        errorMessage = nil
-        defer { isLoading = false }
-        do {
-            async let fedData = APIClient.shared.getProbabilities(bank: .fed)
-            async let ecbData = APIClient.shared.getProbabilities(bank: .ecb)
-            let (f, e) = try await (fedData, ecbData)
-            fed = f
-            ecb = e
-        } catch {
-            errorMessage = error.localizedDescription
+        defer {
+            lastAttempt = clock()
+            refreshClock()
+            isLoading = false
+            hasLoaded = true
         }
+        do {
+            let result = try await api.fedForecast(clock: clock)
+            forecast = result.rows
+            version = result.version
+            expiresAt = forecast.compactMap(\.expiration).min() ?? .distantPast
+            for row in forecast { knownMeetings[row.id] = row.meeting }
+        } catch {
+            forecast = []
+            version = nil
+            expiresAt = .distantPast
+        }
+        histories.removeAll()
     }
 
-    /// 60d history per meeting, cached for the session (web revalidates at 300s
-    /// server-side; in-app navigation reuse matches the WebView's behavior).
     func history(meetingId: String, windowDays: Int = 60) async -> [ProbabilitySeries] {
+        guard let meeting = calendarEntry(id: meetingId), meeting.bankCode == .fed else { return [] }
         let key = "\(meetingId)#\(windowDays)"
-        if let cached = histories[key] { return cached }
-        let series = (try? await APIClient.shared.getHistory(
-            meetingId: meetingId, windowDays: windowDays
-        )) ?? []
-        if !series.isEmpty { histories[key] = series }
+        if let cached = histories[key], (0..<300).contains(clock().timeIntervalSince(cached.at)) {
+            return cached.series
+        }
+        let series = (try? await api.getHistory(meeting: meeting, windowDays: windowDays)) ?? []
+        if !series.isEmpty { histories[key] = (clock(), series) }
         return series
     }
 }

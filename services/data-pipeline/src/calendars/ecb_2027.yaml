@@ -1,0 +1,13 @@
+# Decision days only, excluding General Council and non-monetary meetings.
+# https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+bank: ECB
+year: 2027
+meetings:
+  - date: 2027-02-04
+  - date: 2027-03-18
+  - date: 2027-04-29
+  - date: 2027-06-10
+  - date: 2027-07-22
+  - date: 2027-09-09
+  - date: 2027-10-28
+  - date: 2027-12-16

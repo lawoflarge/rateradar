@@ -6,6 +6,7 @@
  * on first paint, not only after the reader scrolls to the history chart.
  */
 
+import { DASHBOARD_TIME_ZONE, berlinDate } from "./policy-rates";
 import type { ProbabilitySeries } from "./types";
 
 export interface OutcomeMovement {
@@ -18,63 +19,64 @@ export interface OutcomeMovement {
 }
 
 export interface Movements {
-  windowDays: number;
+  /** A shared header is accurate only if every displayed comparison spans the same days. */
+  windowDays: number | null;
   byLabel: Record<string, OutcomeMovement>;
 }
 
-function pickBaseline(
-  series: ProbabilitySeries["series"],
-  windowDays: number,
-): { probability: number; actualWindowDays: number } | null {
-  if (series.length === 0) return null;
-  if (series.length === 1) {
-    return { probability: series[0].probability, actualWindowDays: 0 };
-  }
+const berlinClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: DASHBOARD_TIME_ZONE,
+  hourCycle: "h23",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  fractionalSecondDigits: 3,
+});
 
-  const sorted = [...series].sort((a, b) =>
-    a.snapshot_at < b.snapshot_at ? -1 : 1,
-  );
-  const latestAt = new Date(sorted[sorted.length - 1].snapshot_at).getTime();
-  const cutoff = latestAt - windowDays * 24 * 60 * 60 * 1000;
-
-  const onOrBefore = sorted.filter(
-    (p) => new Date(p.snapshot_at).getTime() <= cutoff,
-  );
-  const baselinePoint =
-    onOrBefore.length > 0 ? onOrBefore[onOrBefore.length - 1] : sorted[0];
-
-  const actualMs = latestAt - new Date(baselinePoint.snapshot_at).getTime();
-  return {
-    probability: baselinePoint.probability,
-    actualWindowDays: Math.round(actualMs / (24 * 60 * 60 * 1000)),
-  };
+// Compare calendar dates independently of the 23- or 25-hour intervals between them.
+function berlinDay(instant: number): number {
+  return Date.parse(berlinDate(new Date(instant))) / 86_400_000;
 }
 
 export function computeMovements(
   history: ProbabilitySeries[] | undefined,
+  snapshotAt: string,
   windowDays = 7,
 ): Movements | null {
-  if (!history || history.length === 0) return null;
+  const captured = Date.parse(snapshotAt);
+  if (!history?.length || !Number.isFinite(captured)) return null;
 
+  const today = berlinDay(captured);
+  const cutoffDay = today - windowDays;
+  const cutoffTime = berlinClock.format(captured);
   const byLabel: Record<string, OutcomeMovement> = {};
-  let maxActualWindow = 0;
-  for (const s of history) {
-    if (s.series.length === 0) continue;
-    const latest = [...s.series].sort((a, b) =>
-      a.snapshot_at < b.snapshot_at ? -1 : 1,
-    )[s.series.length - 1];
-    const baseline = pickBaseline(s.series, windowDays);
-    if (!baseline) continue;
-    byLabel[s.label] = {
+  const spans = new Set<number>();
+
+  for (const { label, series } of history) {
+    if (series.length < 2) continue;
+    const points = series.map((p) => ({ at: Date.parse(p.snapshot_at), probability: p.probability }));
+    if (points.some((p) => !Number.isFinite(p.at))) continue;
+    points.sort((a, b) => a.at - b.at);
+    const latest = points[points.length - 1];
+    if (latest.at !== captured) continue;
+
+    // Match the native app's cutoff at the same local clock time one week earlier.
+    const baseline = points.findLast(({ at }) => {
+      const day = berlinDay(at);
+      return day < cutoffDay || (day === cutoffDay && berlinClock.format(at) <= cutoffTime);
+    }) ?? points[0];
+    const days = today - berlinDay(baseline.at);
+    if (days < 1) continue;
+    spans.add(days);
+    byLabel[label] = {
       deltaPp: (latest.probability - baseline.probability) * 100,
-      windowDays: baseline.actualWindowDays,
+      windowDays: days,
       baselineProbability: baseline.probability,
     };
-    maxActualWindow = Math.max(maxActualWindow, baseline.actualWindowDays);
   }
 
-  if (Object.keys(byLabel).length === 0) return null;
-  return { windowDays: maxActualWindow || windowDays, byLabel };
+  if (!spans.size) return null;
+  return { windowDays: spans.size === 1 ? [...spans][0] : null, byLabel };
 }
 
 /**

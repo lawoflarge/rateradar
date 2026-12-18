@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// App shell mirroring the WebView host: persistent NavBar on top (web sticky
-/// nav), routed content, anchored AdMob banner at the bottom (App.tsx layout).
+/// Navigation stays available above each screen.
 struct RootView: View {
     @Environment(AppDataStore.self) private var store
     @State private var router = Router()
     @State private var deepLink = DeepLinkCenter.shared
 
     var body: some View {
+        let boundary = store.nextBoundary()
         VStack(spacing: 0) {
             NavBarView()
 
@@ -20,7 +20,7 @@ struct RootView: View {
                     }
             }
 
-            BannerAdSlot()
+            if !Config.offlinePreview { BannerAdSlot() }
         }
         .background(RR.cream.ignoresSafeArea())
         .environment(router)
@@ -28,21 +28,29 @@ struct RootView: View {
             // Web NativeNavBridge parity: each navigation TO /meeting/* or
             // /compare is one qualifying interstitial event.
             guard newPath.count > oldPath.count, let pushed = newPath.last else { return }
-            if pushed.isQualifyingEvent {
+            if !Config.offlinePreview, pushed.isQualifyingEvent {
                 AdsManager.shared.onQualifyingEvent()
             }
         }
         .onChange(of: deepLink.pendingMeetingId) { _, id in
             consumeDeepLink(id)
         }
+        .task(id: boundary) {
+            do { try await Task.sleep(for: .seconds(max(0, boundary.timeIntervalSinceNow))) }
+            catch { return }
+            store.refreshClock()
+        }
+        .onChange(of: store.fed, initial: true) { _, rows in
+            if store.hasLoaded { AlertScheduler.recordSnapshots(meetings: rows) }
+        }
         .task {
+            store.refreshClock()
             consumeDeepLink(deepLink.pendingMeetingId)
             // Covers the new-user path: permission was just granted in onboarding,
             // so (re)schedule reminders now that RootView is on screen.
-            if store.hasLoaded {
-                await AlertScheduler.rescheduleMeetingReminders(meetings: store.all)
-                AlertScheduler.recordSnapshots(meetings: store.all)
-            }
+            guard !Config.offlinePreview else { return }
+            await AlertScheduler.rescheduleMeetingReminders()
+            AlertScheduler.scheduleBackgroundRefresh()
         }
     }
 

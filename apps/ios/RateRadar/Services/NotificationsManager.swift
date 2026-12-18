@@ -7,6 +7,7 @@ import UserNotifications
 enum NotificationsManager {
     @MainActor
     static func requestPushPermission() async -> Bool {
+        guard !Config.offlinePreview else { return false }
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(
             options: [.alert, .badge, .sound, .providesAppNotificationSettings]

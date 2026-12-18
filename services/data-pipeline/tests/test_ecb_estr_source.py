@@ -104,7 +104,7 @@ def test_current_policy_rate_uses_ecb_portal_then_caches():
     assert calls["n"] == 1  # only one network call
 
 
-def test_current_policy_rate_falls_back_to_fred_then_default():
+def test_current_policy_rate_falls_back_to_fred_without_guessing():
     def only_fred(url: str) -> str:
         if "fred.stlouisfed.org" in url:
             return "observation_date,ECBDFR\n2026-06-01,2.25\n"
@@ -115,10 +115,8 @@ def test_current_policy_rate_falls_back_to_fred_then_default():
     def all_down(url: str) -> str:
         raise RuntimeError("everything down")
 
-    # Never raises — documented DFR_FALLBACK keeps the pipeline alive.
-    assert EcbEstrFetcher(http_get=all_down).current_policy_rate() == pytest.approx(
-        EcbEstrFetcher.DFR_FALLBACK
-    )
+    with pytest.raises(ValueError, match="No current deposit rate"):
+        EcbEstrFetcher(http_get=all_down).current_policy_rate()
 
 
 def test_estr_spot_falls_back_to_fred_when_portal_raises():

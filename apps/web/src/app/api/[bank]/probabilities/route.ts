@@ -6,6 +6,7 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { getProbabilities } from "@/lib/data";
+import { forecastCacheControl } from "@/lib/snapshots";
 import type { BankCode } from "@/lib/types";
 
 const VALID_BANKS: Record<string, BankCode> = {
@@ -19,7 +20,7 @@ export async function GET(
 ) {
   const { bank } = await params;
   const code = VALID_BANKS[bank.toLowerCase()];
-  if (!code) {
+  if (code !== "FED" && code !== "ECB") {
     return NextResponse.json(
       { error: `Unknown bank '${bank}'. Valid: fed, ecb.` },
       { status: 404 },
@@ -31,7 +32,7 @@ export async function GET(
     { data, bank: code },
     {
       headers: {
-        "Cache-Control": "s-maxage=300, stale-while-revalidate=600",
+        "Cache-Control": forecastCacheControl(data),
       },
     },
   );

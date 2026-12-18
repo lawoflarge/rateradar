@@ -31,7 +31,7 @@ const SCREENS = [
   {
     id: "02",
     title: "Check the alternatives",
-    body: "In this December example the model assigned a 64% probability to a hold. The remaining 36% was split across other possibilities. Even the leading outcome is uncertain.",
+    body: "This historical illustration for December 9, 2026 shows a 64% chance of holding rates. The other outcomes account for 36%. These figures describe a forecast before the decision.",
   },
   {
     id: "03",
@@ -56,7 +56,7 @@ const FAQ = [
   },
   {
     q: "How often do the numbers update?",
-    a: "The pipeline is scheduled twice per business day. The results depend on the available market data. Check the snapshot time to see when the estimate was calculated.",
+    a: "RateRadar schedules two checks each weekday. Quotes can arrive late. The quote date identifies the trading session, while the snapshot time shows when RateRadar calculated the estimate.",
   },
   {
     q: "Does the app cover the ECB as well as the Fed?",
@@ -158,14 +158,15 @@ export default function FedRateTrackerAppPage() {
         </h2>
         <ul className="mt-6 list-disc space-y-3 pl-6 leading-relaxed text-ink-soft">
           <li>
-            <strong className="text-ink">It is not a forecast.</strong> A
-            market-implied probability is what futures prices say traders are
-            paying for an outcome. It is not a prediction of what the committee
-            will decide, and it is not financial advice.
+            <strong className="text-ink">Estimates depend on a model.</strong>{" "}
+            RateRadar uses futures prices to estimate the chance of a Fed
+            cut, hold or hike. The actual decision can differ. Nothing here
+            is financial advice.
           </li>
           <li>
-            <strong className="text-ink">Scheduled updates.</strong> The data
-            pipeline runs on a schedule. Estimates can lag market changes.
+            <strong className="text-ink">Scheduled updates.</strong> Estimates
+            can lag the market. At a Fed announcement, the current estimates
+            expire. New ones require quotes from a later trading session.
           </li>
           <li>
             <strong className="text-ink">ECB coverage.</strong>{" "}
@@ -190,12 +191,10 @@ export default function FedRateTrackerAppPage() {
       <section className="my-12">
         <SectionLabel>Where the numbers come from</SectionLabel>
         <p className="mt-4 max-w-2xl leading-relaxed text-ink-soft">
-          Fed probabilities are computed in house from 30-Day Fed Funds Futures
-          using the published step function decomposition. Euro area rates come
-          from the ECB Data Portal, with a Federal Reserve Economic Data series
-          as a fallback. Meeting calendars come from federalreserve.gov and
-          ecb.europa.eu. Nothing is scraped from CME FedWatch or ECB Watch. The
-          full derivation is on the{" "}
+          RateRadar calculates Fed probabilities from dated 30-Day Fed Funds
+          futures quotes retrieved through yfinance. The ECB view shows the
+          published deposit facility rate. Decision dates come from the
+          Federal Reserve and European Central Bank calendars. See the{" "}
           <Link
             href="/methodology"
             className="text-cut underline-offset-4 hover:text-ink hover:underline"
@@ -271,7 +270,7 @@ export default function FedRateTrackerAppPage() {
             href="/"
             className="text-cut underline-offset-4 hover:text-ink hover:underline"
           >
-            live probability dashboard
+            Fed and ECB dashboard
           </Link>
           .
         </p>

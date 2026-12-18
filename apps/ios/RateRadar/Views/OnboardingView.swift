@@ -30,7 +30,7 @@ struct OnboardingView: View {
                 .foregroundStyle(RR.ink)
                 .padding(.top, 56)
 
-            Text("Market-implied probabilities for Fed and ECB rate decisions, with historical tracking over days and weeks.")
+            Text("Track Fed and ECB decisions in Berlin time. Explore Fed estimates and their history when futures data is available.")
                 .font(.rrSans(17))
                 .lineSpacing(9)
                 .foregroundStyle(RR.inkMute)
@@ -38,7 +38,7 @@ struct OnboardingView: View {
 
             Spacer(minLength: 0)
 
-            Text("Get a heads-up when odds move sharply.")
+            Text("Get meeting reminders and Fed shift alerts.")
                 .font(.rrSans(13))
                 .textCase(.uppercase)
                 .tracking(1.2)
@@ -53,7 +53,7 @@ struct OnboardingView: View {
                     complete()
                 }
             } label: {
-                Text("Enable rate-shift alerts")
+                Text("Enable alerts")
                     .font(.rrSans(16, weight: .semibold))
                     .tracking(0.2)
                     .foregroundStyle(RR.cream)
@@ -90,7 +90,7 @@ struct OnboardingView: View {
     }
 
     private func complete() {
-        OnboardingStore.markCompleted()
+        if !Config.offlinePreview { OnboardingStore.markCompleted() }
         onDone()
     }
 }
