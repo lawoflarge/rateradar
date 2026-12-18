@@ -1,6 +1,11 @@
 {
-  "generated_at": "2026-12-17T21:48:49.431824+00:00",
+  "generated_at": "2026-12-18T01:20:33.726094+00:00",
   "briefs": [
+    {
+      "date": "2026-12-18",
+      "headline_meeting_id": "FED-2026-12-09",
+      "headline_delta_pp": -100.0
+    },
     {
       "date": "2026-12-17",
       "headline_meeting_id": "FED-2026-12-09",
