@@ -3,17 +3,17 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Privacy Policy · RateRadar",
   description:
-    "RateRadar's privacy policy. What we collect, what we don't, and how Google AdSense advertising works on this site.",
+    "How RateRadar handles local alerts, website analytics and advertising, and where to manage your privacy settings.",
   alternates: { canonical: "/privacy" },
   openGraph: {
     title: "Privacy Policy · RateRadar",
     description:
-      "What RateRadar collects, what we don't, and how Google AdSense advertising works on this site.",
+      "How RateRadar handles local alerts, website analytics and advertising, and where to manage your privacy settings.",
     type: "website",
   },
 };
 
-const LAST_UPDATED = "2026-12-17";
+const LAST_UPDATED = "2026-12-18";
 
 export default function PrivacyPage() {
   return (
@@ -23,10 +23,10 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="mt-6 text-lg leading-relaxed text-ink-soft">
-          We keep data collection minimal and we don&apos;t sell your data.
-          RateRadar is funded by Google AdSense advertising, which means
-          ad-related cookies and identifiers are used on this site. This page
-          tells you exactly what happens.
+          RateRadar does not sell your personal data. The app uses Google
+          AdMob. The website can show Google AdSense ads. This policy
+          explains how alerts, advertising and website analytics work and
+          how to manage your choices.
         </p>
         <p className="mt-3 text-sm text-ink-mute">Last updated: {LAST_UPDATED}</p>
       </header>
@@ -61,14 +61,12 @@ export default function PrivacyPage() {
         </p>
         <ul className="my-4 list-disc space-y-2 pl-6 text-lg leading-relaxed text-ink-soft">
           <li>
-            <strong className="text-ink">Push notification tokens</strong> (iOS
-            app only). If you opt in to rate-shift alerts in the RateRadar iOS
-            app, your device registers an Apple Push Notification token (APNs
-            device token) with our server so we can deliver alerts. The token
-            identifies your device, not you. We never link it to your name,
-            email, or any other identifier. RateRadar has no user accounts.
-            Tokens are stored only for delivery and are rotated/revoked by iOS
-            when you uninstall the app or disable notifications.
+            <strong className="text-ink">Alerts on iPhone and iPad.</strong>{" "}
+            With permission, RateRadar schedules reminders on your device. If
+            you enable rate-shift alerts, the app can fetch public Fed
+            estimates in the background and compare them on your device.
+            Earlier versions may register with Apple for remote notifications.
+            RateRadar does not send a push token to our servers.
           </li>
           <li>
             <strong className="text-ink">Website analytics.</strong> We use{" "}
@@ -76,29 +74,24 @@ export default function PrivacyPage() {
               Vercel Web Analytics
             </a>{" "}
             to count visits, page views and App Store link clicks. Each click
-            event includes the page path and the link placement. We do not
-            send percentage calculator inputs to analytics.
+            event includes the page path and the link placement. App Store
+            links can include a campaign code for Apple’s reporting. We do
+            not send percentage calculator inputs to analytics.
           </li>
           <li>
-            <strong className="text-ink">Standard request logs</strong>{" "}
-            (rateradar-web.vercel.app). Our hosting provider, Vercel, records
-            standard HTTP request metadata (IP address, user agent, path,
-            timestamp) for operational purposes such as abuse prevention and
-            performance monitoring. These logs are not linked to any user
-            identifier, are kept for short retention windows, and are not sold
-            or shared.
+            <strong className="text-ink">Standard request logs.</strong>{" "}
+            Vercel hosts the website and processes standard HTTP request
+            details, including IP address, user agent, path and time, to
+            deliver pages, prevent abuse and monitor performance.
           </li>
         </ul>
 
         <h2 className="mt-12 mb-4 font-serif text-2xl font-medium text-ink">
-          3. Advertising (Google AdSense)
+          3. Advertising and consent
         </h2>
         <p className="my-4 text-lg leading-relaxed text-ink-soft">
-          RateRadar shows ads via{" "}
-          <strong className="text-ink">Google AdSense</strong>. Ads pay for the
-          data pipeline, the hosting, and the time spent building features. We
-          do not sell user data; the relationship is between you and Google as
-          a third-party ad provider.
+          RateRadar is supported by advertising. The website can show
+          Google AdSense ads. The app uses Google AdMob.
         </p>
         <ul className="my-4 list-disc space-y-2 pl-6 text-lg leading-relaxed text-ink-soft">
           <li>
@@ -108,30 +101,26 @@ export default function PrivacyPage() {
             capping, attribution, and ad personalization.
           </li>
           <li>
-            <strong className="text-ink">EU/EEA/UK consent.</strong> If you
-            visit from the EU, EEA, or UK, a consent banner powered by Google
-            Funding Choices appears on your first visit. The banner uses the
-            IAB Transparency &amp; Consent Framework (TCF v2.2). You can
-            consent to personalized ads, reject them (you&apos;ll still see
-            non-personalized ads), or manage individual vendor purposes.
+            <strong className="text-ink">Consent on the web.</strong>{" "}
+            Where required, Google can display a consent form for ads and
+            cookies. Your choices, browser settings and region affect which
+            ads can appear.
           </li>
           <li>
-            <strong className="text-ink">Other regions.</strong> Outside the
-            EU/EEA/UK, ads are served with personalization unless you opt out
-            via Google&apos;s controls (see §6 below). Where U.S. state
-            privacy laws apply (for example, California&apos;s CCPA/CPRA),
-            our use of AdSense may be classified as &quot;sharing&quot;
+            <strong className="text-ink">Other regions.</strong>{" "}
+            You can manage ad personalization using the Google controls in
+            section 6. Under some U.S. state privacy laws, including
+            California’s CCPA/CPRA, using AdSense may count as sharing
             personal information for cross-context behavioral advertising.
           </li>
           <li>
-            <strong className="text-ink">iOS app.</strong> The RateRadar iOS
-            app shows ads via Google AdMob (a native ad SDK). On first use,
-            iOS asks for App Tracking Transparency permission; only if you
-            allow tracking may Google access the iOS Advertising Identifier
-            (IDFA) to personalize ads and detect ad fraud. If you decline,
-            ads are still shown without IDFA-based tracking. In the
-            EU/EEA/UK, a Google consent form lets you choose between
-            personalized and non-personalized ads.
+            <strong className="text-ink">iPhone and iPad.</strong>{" "}
+            Google AdMob may process IP addresses, device identifiers, app
+            interactions and diagnostics to deliver and measure ads and
+            prevent fraud. Google may infer an approximate location from an IP
+            address. Access to the iOS advertising identifier (IDFA) requires
+            your permission through App Tracking Transparency. Declining
+            tracking does not disable all ads or data processing.
           </li>
         </ul>
 
@@ -150,8 +139,8 @@ export default function PrivacyPage() {
             your explicit App Tracking Transparency consent.
           </li>
           <li>
-            We use anonymous recommendation counts, but no fingerprinting, location
-            tracking, microphone, camera, contacts, or health-data access.
+            We do not request access to your GPS location, microphone,
+            camera, contacts or health data.
           </li>
         </ul>
 
@@ -169,19 +158,14 @@ export default function PrivacyPage() {
             and serverless functions and processes the website analytics described above.
           </li>
           <li>
-            <strong className="text-ink">Supabase</strong> stores
-            probability snapshots and meeting metadata (public market data;
-            no user information).
-          </li>
-          <li>
-            <strong className="text-ink">Apple Push Notification Service</strong>{" "}
-            (APNs) delivers iOS push notifications. Sees the device token
-            and message payload (no personal information).
+            <strong className="text-ink">Supabase</strong>{" "}
+            hosts public meeting data, probability snapshots and the aggregate
+            recommendation counters described above.
           </li>
           <li>
             <strong className="text-ink">Google LLC</strong> provides
             advertising via Google AdSense (web) and Google AdMob (iOS app),
-            and consent management via Google Funding Choices. Google&apos;s use of data is governed by its{" "}
+            and consent management for the website and app. Google&apos;s use of data is governed by its{" "}
             <a
               className="text-ink underline decoration-amber underline-offset-4"
               href="https://policies.google.com/technologies/ads"
@@ -208,11 +192,11 @@ export default function PrivacyPage() {
         </h2>
         <ul className="my-4 list-disc space-y-2 pl-6 text-lg leading-relaxed text-ink-soft">
           <li>
-            <strong className="text-ink">EU/EEA/UK consent.</strong> You can
-            change or withdraw your ad consent at any time. To re-open the
-            consent banner, clear cookies for this site or use your
-            browser&apos;s privacy controls; the banner will appear again on
-            your next visit.
+            <strong className="text-ink">Ad consent.</strong>{" "}
+            In the app, open About and choose Ad privacy options when
+            available. Change tracking permissions in iOS Settings under
+            Privacy &amp; Security. On the website, use the consent controls
+            when shown or manage site data in your browser.
           </li>
           <li>
             <strong className="text-ink">Google personalization
@@ -229,10 +213,10 @@ export default function PrivacyPage() {
             .
           </li>
           <li>
-            <strong className="text-ink">Push notifications.</strong> You can
-            disable push notifications in iOS Settings at any time. To remove
-            your APNs token from our server entirely, simply uninstall the
-            app, and iOS will notify our server so the token will be deleted.
+            <strong className="text-ink">Notifications.</strong>{" "}
+            Use Alerts in RateRadar to change reminder and rate-shift
+            settings. You can turn off notifications for RateRadar at any time
+            in iOS Settings.
           </li>
           <li>
             <strong className="text-ink">Other requests.</strong> For data
