@@ -22,7 +22,7 @@ enum GlossaryTerms {
         GlossaryTerm(
             slug: "fomc",
             term: "FOMC",
-            def: "Federal Open Market Committee. The 12-member body at the Federal Reserve that sets the US policy interest rate. Meets 8 times per year."
+            def: "Federal Open Market Committee. The 12-member body at the Federal Reserve that sets the US policy interest rate. Some meetings focus on strategy. The 2027 calendar lists seven scheduled rate decisions."
         ),
         GlossaryTerm(
             slug: "fed-funds-target-rate",

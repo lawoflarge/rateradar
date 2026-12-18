@@ -426,3 +426,36 @@ test("database history rejects seed data and rows at or after the decision", asy
     assert.deepEqual(outcome.series.map((p) => p.snapshot_at), ["2026-12-08T13:00:00Z", before]);
   }
 });
+
+test("the 2027 calendar download is complete, stable and subscription-free", async (t) => {
+  const { GET } = await import("../src/app/fed-ecb-decisions-2027.ics/route.ts");
+  const response = GET();
+  assert.match(response.headers.get("Content-Type"), /^text\/calendar/);
+  assert.match(response.headers.get("Content-Disposition"), /attachment;.*\.ics/);
+  const ics = await response.text();
+  assert.ok(ics.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
+  assert.ok(ics.endsWith("END:VCALENDAR\r\n"));
+  assert.doesNotMatch(ics, /(?<!\r)\n|VALARM|ATTENDEE|ORGANIZER|RRULE|METHOD:REQUEST/);
+  assert.ok(ics.split("\r\n").every((line) => Buffer.byteLength(line) <= 75));
+  const events = [...ics.matchAll(/BEGIN:VEVENT\r\n([\s\S]*?)END:VEVENT/g)].map((m) => m[1]);
+  assert.equal(events.length, 15);
+  assert.equal(events.filter((e) => e.includes("UID:FED-")).length, 7);
+  assert.equal(events.filter((e) => e.includes("UID:ECB-")).length, 8);
+  assert.doesNotMatch(ics, /20271027|20271208|2028\d{4}T/);
+  assert.ok(events[0].includes("DTSTART:20270127T190000Z"));
+  assert.ok(events[1].includes("DTSTART:20270204T131500Z"));
+  assert.ok(events[2].includes("DTSTART:20270317T180000Z"));
+  assert.ok(events[2].includes("19:00 Berlin time"));
+  assert.ok(events[5].includes("DTSTART:20270429T121500Z"));
+  const seen = new Set();
+  for (const event of events) {
+    const id = event.match(/UID:((?:FED|ECB)-2027-\d\d-\d\d)@/)?.[1];
+    assert.ok(id && !seen.has(id));
+    seen.add(id);
+    assert.ok(event.includes("URL:https://rateradar-web.vercel.app/meeting/" + id + "\r\n"));
+    assert.ok(event.includes("TRANSP:TRANSPARENT\r\n"));
+  }
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-07-07T01:03:00Z") });
+  assert.equal(await GET().text(), ics);
+  assert.ok(sitemap().some(({ url }) => url.endsWith("/2027-rate-decision-calendar")));
+});

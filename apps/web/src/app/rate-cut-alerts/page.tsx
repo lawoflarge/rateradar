@@ -116,8 +116,8 @@ export default function RateCutAlertsPage() {
 
       <section className="my-12 grid gap-10 sm:grid-cols-[200px_1fr] sm:items-start">
         <figure className="mx-auto w-full max-w-[215px]">
-          <AppScreenshot id="04" sizes="215px" priority />
-          <figcaption className="mt-3 text-sm text-ink-mute">Example alert settings. Tap to enlarge.</figcaption>
+          <AppScreenshot id="02" sizes="215px" priority />
+          <figcaption className="mt-3 text-sm text-ink-mute">Version 1.4 preview. Tap to enlarge.</figcaption>
         </figure>
         <div>
           <SectionLabel>Two kinds</SectionLabel>

@@ -67,6 +67,9 @@ export default async function ComparePage() {
             .
           </span>
         </div>
+        <Link href="/2027-rate-decision-calendar" className="mt-5 inline-block font-medium text-hold underline underline-offset-4">
+          Download the 2027 Fed and ECB calendar →
+        </Link>
       </header>
 
       <Rule />

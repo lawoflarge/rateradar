@@ -20,6 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/fed`, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE_URL}/ecb`, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE_URL}/compare`, changeFrequency: "hourly", priority: 0.9 },
+    { url: `${BASE_URL}/2027-rate-decision-calendar`, changeFrequency: "monthly", priority: 0.9 },
     {
       url: `${BASE_URL}/methodology`,
       changeFrequency: "monthly",

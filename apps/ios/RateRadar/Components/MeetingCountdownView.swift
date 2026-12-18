@@ -37,13 +37,18 @@ struct DecisionList: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text("\(meeting.bankCode.shortName) · \(RateMath.shortDateYear(meeting.meetingDate))")
                                 .font(.rrSerif(23, weight: .medium))
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .foregroundStyle(RR.ink)
                             MeetingCountdownView(meeting: meeting)
+                                .lineLimit(nil)
+                                .fixedSize(horizontal: false, vertical: true)
                                 .foregroundStyle(RR.inkSoft)
                         }
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.right").foregroundStyle(RR.cut)
                     }
+                    .multilineTextAlignment(.leading)
                     .padding(.vertical, 16)
                     .contentShape(Rectangle())
                 }

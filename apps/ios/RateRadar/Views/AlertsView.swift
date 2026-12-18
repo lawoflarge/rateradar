@@ -1,21 +1,20 @@
 import SwiftUI
+import UserNotifications
 
 /// Alerts settings: opt in to meeting reminders and sharp-move alerts, both
 /// delivered as on-device local notifications. No backend, no account. Honors
 /// the deliberate after-session cadence (copy never promises real-time push).
 struct AlertsView: View {
     @Environment(AppDataStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var prefs = AlertPreferences.shared
-    @State private var permissionDenied = false
+    @State private var permission: UNAuthorizationStatus?
+    @State private var requesting = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                backLink
-                    .padding(.bottom, 32)
-
                 Text("Alerts")
                     .font(.rrSerif(48, weight: .medium))
                     .tracking(-0.5)
@@ -26,8 +25,33 @@ struct AlertsView: View {
                     .foregroundStyle(RR.inkSoft)
                     .padding(.top, 24)
 
+                if permission == .denied {
+                    permissionNote.padding(.top, 22)
+                } else if permission == .notDetermined {
+                    Button {
+                        guard !requesting, !Config.offlinePreview else { return }
+                        requesting = true
+                        Task {
+                            _ = await AlertScheduler.requestAuthorization()
+                            await updateDelivery()
+                            requesting = false
+                        }
+                    } label: {
+                        Label("Enable notifications", systemImage: "bell")
+                            .font(.rrSans(16, weight: .semibold))
+                            .frame(minHeight: 44)
+                            .padding(.horizontal, 16)
+                            .foregroundStyle(RR.cream)
+                            .background(RR.hold, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 20)
+                    .disabled(requesting || (!prefs.meetingRemindersEnabled && !prefs.rateShiftEnabled))
+                    .accessibilityIdentifier("rr-notifications-enable")
+                }
+
                 RRRule(tone: .soft)
-                    .padding(.top, 40)
+                    .padding(.top, 24)
 
                 toggleRow(
                     title: "Meeting reminders",
@@ -54,11 +78,6 @@ struct AlertsView: View {
                 RRRule(tone: .soft)
                     .padding(.top, 32)
 
-                if permissionDenied {
-                    permissionNote
-                        .padding(.top, 32)
-                }
-
                 Text("Scheduled reminders use the calendar. Shift alerts require fresh Fed estimates and an iOS background refresh, so they may arrive late or be unavailable. For information only.")
                     .font(.rrSans(14))
                     .lineSpacing(6)
@@ -67,13 +86,17 @@ struct AlertsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 24)
-            .padding(.vertical, 64)
+            .padding(.vertical, 32)
         }
         .background(RR.cream)
-        .task { await refreshPermissionState() }
-        .onChange(of: prefs.meetingRemindersEnabled) { _, on in handleToggle(on) }
-        .onChange(of: prefs.rateShiftEnabled) { _, on in handleToggle(on) }
-        .onChange(of: prefs.thresholdPP) { _, _ in /* persisted; next check uses it */ }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            let status = await AlertScheduler.authorizationStatus()
+            guard !Task.isCancelled else { return }
+            permission = status
+        }
+        .onChange(of: prefs.meetingRemindersEnabled) { _, _ in Task { await updateDelivery() } }
+        .onChange(of: prefs.rateShiftEnabled) { _, _ in Task { await updateDelivery() } }
     }
 
     // MARK: - Rows
@@ -91,7 +114,7 @@ struct AlertsView: View {
             }
             Spacer(minLength: 8)
             Toggle("", isOn: isOn)
-                .disabled(Config.offlinePreview)
+                .allowsHitTesting(!Config.offlinePreview)
                 .labelsHidden()
                 .tint(RR.cut)
                 // labelsHidden leaves VoiceOver with an unnamed switch.
@@ -111,7 +134,7 @@ struct AlertsView: View {
                     .foregroundStyle(RR.ink)
             }
             Stepper("", value: $prefs.thresholdPP, in: 5...25, step: 1)
-                .disabled(Config.offlinePreview)
+                .allowsHitTesting(!Config.offlinePreview)
                 .labelsHidden()
                 .accessibilityLabel("Sharp move threshold")
                 .accessibilityValue("\(Int(prefs.thresholdPP)) percentage points")
@@ -130,40 +153,19 @@ struct AlertsView: View {
             } label: {
                 Text("Open Settings →")
                     .font(.rrSans(15))
-                    .foregroundStyle(RR.cut)
+                    .foregroundStyle(RR.hold)
             }
             .buttonStyle(.plain)
         }
     }
 
-    private var backLink: some View {
-        Button { dismiss() } label: {
-            Text("← Back")
-                .font(.rrSans(14))
-                .foregroundStyle(RR.inkMute)
-        }
-        .buttonStyle(.plain)
-    }
-
-    // MARK: - Behavior
-
-    private func handleToggle(_ turnedOn: Bool) {
+    // Toggling preferences must never cause an unsolicited permission prompt.
+    private func updateDelivery() async {
         guard !Config.offlinePreview else { return }
-        Task {
-            if turnedOn {
-                let granted = await AlertScheduler.requestAuthorization()
-                if !granted { permissionDenied = true }
-            }
-            await refreshPermissionState()
-            await AlertScheduler.rescheduleMeetingReminders()
-            AlertScheduler.recordSnapshots(meetings: store.all)
-            AlertScheduler.scheduleBackgroundRefresh()
-        }
-    }
-
-    private func refreshPermissionState() async {
-        let status = await AlertScheduler.authorizationStatus()
-        permissionDenied = (status == .denied)
+        permission = await AlertScheduler.authorizationStatus()
+        await AlertScheduler.rescheduleMeetingReminders()
+        AlertScheduler.recordSnapshots(meetings: store.all)
+        AlertScheduler.scheduleBackgroundRefresh()
     }
 }
 

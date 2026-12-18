@@ -3,6 +3,7 @@ import SwiftUI
 /// Navigation stays available above each screen.
 struct RootView: View {
     @Environment(AppDataStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
     @State private var router = Router()
     @State private var deepLink = DeepLinkCenter.shared
 
@@ -46,9 +47,10 @@ struct RootView: View {
         .task {
             store.refreshClock()
             consumeDeepLink(deepLink.pendingMeetingId)
-            // Covers the new-user path: permission was just granted in onboarding,
-            // so (re)schedule reminders now that RootView is on screen.
-            guard !Config.offlinePreview else { return }
+        }
+        .task(id: scenePhase) {
+            // Permission can change in Settings while any screen is visible.
+            guard scenePhase == .active, !Config.offlinePreview else { return }
             await AlertScheduler.rescheduleMeetingReminders()
             AlertScheduler.scheduleBackgroundRefresh()
         }

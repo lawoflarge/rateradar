@@ -25,23 +25,33 @@ export const metadata: Metadata = {
 const SCREENS = [
   {
     id: "01",
-    title: "Find the next meeting",
-    body: "The dashboard lists upcoming decisions. This June 2026 example shows an earlier app design. Today, the euro area view uses published rates and a calendar. It has no forward pricing feed.",
+    title: "Find the next decision",
+    body: "Which comes first, the Fed or the ECB? The dashboard highlights the next announcement, shows the other bank’s date and lists both policy rates.",
   },
   {
     id: "02",
-    title: "Check the alternatives",
-    body: "This historical illustration for December 9, 2026 shows a 64% chance of holding rates. The other outcomes account for 36%. These figures describe a forecast before the decision.",
+    title: "Set a reminder",
+    body: "Enable notifications to get a reminder the evening before and the morning of each decision. For Fed estimates, you can also choose a shift threshold from 5 to 25 percentage points.",
   },
   {
     id: "03",
-    title: "Follow the same outcome over time",
-    body: "The chart beneath the table shows up to 60 days of observations. Follow the line for one outcome to see how its probability moved as the decision approached.",
+    title: "Compare the two rates",
+    body: "The Fed announces a target range. The ECB publishes a deposit rate. Check the effective dates before comparing them. A change can take effect days after the announcement.",
   },
   {
     id: "04",
-    title: "Choose your threshold",
-    body: "Switch on reminders before decisions or ask for a rate shift alert. The example uses the default threshold of eight percentage points.",
+    title: "Catch the daylight saving change",
+    body: "Berlin and Washington change their clocks on different Sundays. The March 17, 2027 Fed decision is scheduled for 7 PM in Berlin, one hour earlier than the January meeting.",
+  },
+  {
+    id: "05",
+    title: "Look up the ECB schedule",
+    body: "See the published deposit rate, any announced change and the upcoming decision dates. RateRadar links to the official statement for details.",
+  },
+  {
+    id: "06",
+    title: "Translate the jargon",
+    body: "A 25 basis point move takes a rate from 4.00% to 4.25% or to 3.75%. Look up terms like FOMC and target range in the glossary.",
   },
 ] as const;
 
@@ -107,8 +117,8 @@ export default function FedRateTrackerAppPage() {
           Fed rate tracker app for iPhone
         </h1>
         <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">
-          Check Fed rate odds, compare up to 60 days of snapshots and choose
-          when a move deserves an alert. You can also check ECB decision dates.
+          Find the next Fed or ECB announcement and choose when to get a reminder.
+          When fresh Fed estimates are available, compare up to 60 days of snapshots.
         </p>
         <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
           <AppStoreBadge slug="app-hero" priority />
@@ -121,7 +131,7 @@ export default function FedRateTrackerAppPage() {
       <Rule />
 
       <section className="my-12">
-        <SectionLabel>Historical app examples · Tap to enlarge</SectionLabel>
+        <SectionLabel>Version 1.4 preview · December 18, 2026 · Tap to enlarge</SectionLabel>
         <div className="mt-8 space-y-12">
           {SCREENS.map((s, i) => (
             <article
@@ -138,7 +148,7 @@ export default function FedRateTrackerAppPage() {
                 <p className="mt-3 max-w-xl leading-relaxed text-ink-soft">
                   {s.body}
                 </p>
-                {s.id === "03" && (
+                {s.id === "02" && (
                   <Link className="mt-4 inline-block text-hold underline underline-offset-4" href="/percentage-point-calculator">
                     Compare two probabilities
                   </Link>
@@ -152,9 +162,9 @@ export default function FedRateTrackerAppPage() {
       <Rule tone="soft" />
 
       <section className="my-12">
-        <SectionLabel>What it is not</SectionLabel>
+        <SectionLabel>Coverage</SectionLabel>
         <h2 className="mt-2 font-serif text-3xl font-medium leading-tight text-ink">
-          The honest limits
+          When estimates are available
         </h2>
         <ul className="mt-6 list-disc space-y-3 pl-6 leading-relaxed text-ink-soft">
           <li>

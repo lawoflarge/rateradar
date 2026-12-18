@@ -20,12 +20,12 @@ import { forecastExpiresAt } from "@/lib/snapshots";
 import type { MeetingProbabilities, ProbabilitySeries } from "@/lib/types";
 
 const GEO_DEFINITION =
-  "RateRadar is a free iPhone app for tracking Fed rate decisions. It estimates the probability of a cut, hold or hike from 30-Day Fed Funds Futures and shows up to 60 days of history per meeting.";
+  "Track Fed and ECB decision dates on iPhone. Choose reminders and check how Fed estimates move when fresh futures prices are available.";
 
 const SHOTS = [
-  ["01", "Scan the dashboard"],
-  ["02", "See the distribution"],
-  ["04", "Choose an alert"],
+  ["02", "Set a reminder"],
+  ["03", "Compare policy rates"],
+  ["04", "Check the Fed calendar"],
 ] as const;
 
 const FAQ_ITEMS = [
@@ -111,9 +111,9 @@ export default async function Home() {
       />
       <header className="mb-10 grid items-center gap-8 md:grid-cols-[1fr_255px] md:gap-12 lg:gap-20">
         <div>
-          <SectionLabel>Federal Reserve · Rate tracker</SectionLabel>
+          <SectionLabel>Federal Reserve · European Central Bank</SectionLabel>
           <h1 className="mt-4 font-serif text-[clamp(2.5rem,6vw,4.5rem)] font-medium leading-[1.03] tracking-tight">
-            Fed rate odds, <span className="italic text-hold">day by day.</span>
+            Rate decisions, <span className="italic text-hold">on your calendar.</span>
           </h1>
           <p data-geo-definition className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft">
             {GEO_DEFINITION}
@@ -124,20 +124,20 @@ export default async function Home() {
               Free with ads. No account. iOS 17 or later.
             </span>
           </div>
-          <p className="mt-7 max-w-xl border-l-2 border-cut pl-4 leading-relaxed">
-            From 40% to 48% is <strong>8 percentage points</strong> and a 20% relative increase.{" "}
-            <Link href="/percentage-point-calculator" className="text-hold underline underline-offset-4">
-              Try the calculator
+          <p className="mt-6 max-w-xl border-l-2 border-cut pl-4 leading-relaxed">
+            Prefer your own calendar?{" "}
+            <Link href="/2027-rate-decision-calendar" className="text-hold underline underline-offset-4">
+              Download the 15 decision dates for 2027
             </Link>
           </p>
         </div>
         <figure className="mx-auto w-[min(63vw,240px)]">
           <div className="relative isolate">
             <div aria-hidden="true" className="absolute inset-0 -z-10 -rotate-6 rounded-lg bg-cut-soft" />
-            <AppScreenshot id="03" sizes="(max-width: 380px) 63vw, 240px" priority />
+            <AppScreenshot id="01" sizes="(max-width: 380px) 63vw, 240px" priority />
           </div>
           <figcaption className="mt-5 text-center text-sm text-ink-mute">
-            June 2026 example · Tap to enlarge
+            Version 1.4 preview · Tap to enlarge
           </figcaption>
         </figure>
       </header>
@@ -150,10 +150,10 @@ export default async function Home() {
           id="app-heading"
           className="mt-2 font-serif text-3xl font-medium leading-tight tracking-tight text-ink"
         >
-          Follow a decision from snapshot to snapshot
+          Plan for the next announcement
         </h2>
         <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">
-          These are historical app examples from 2026. Tap any image for a closer look.
+          Preview the English screens in version 1.4, captured on December 18, 2026. Tap to enlarge.
         </p>
         <ul className="mt-8 flex snap-x gap-5 overflow-x-auto px-2 pb-5 pt-2 md:justify-center md:gap-8">
           {SHOTS.map(([id, caption]) => (
@@ -290,6 +290,22 @@ export default async function Home() {
 
       <Rule tone="soft" />
 
+      <section className="my-12 max-w-2xl" aria-labelledby="change-heading">
+        <SectionLabel>Free calculator</SectionLabel>
+        <h2 id="change-heading" className="mt-3 font-serif text-3xl font-medium tracking-tight">
+          How much did the odds move?
+        </h2>
+        <p className="mt-4 leading-relaxed text-ink-soft">
+          A move from 40% to 48% is eight percentage points, a relative increase of 20%.
+          RateRadar uses the point difference for its Fed shift alerts.
+        </p>
+        <Link href="/percentage-point-calculator" className="mt-4 inline-block text-hold underline underline-offset-4">
+          Compare two percentages
+        </Link>
+      </section>
+
+      <Rule tone="soft" />
+
       <section className="my-12" aria-labelledby="faq-heading">
         <SectionLabel>FAQ</SectionLabel>
         <h2
@@ -311,7 +327,7 @@ export default async function Home() {
         <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
           <AppStoreBadge slug="faq" />
           <span className="text-sm text-ink-mute">
-            Get the odds and the alerts on your phone.
+            Get decision reminders on your iPhone.
           </span>
         </div>
       </section>
