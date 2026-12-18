@@ -7,7 +7,7 @@ struct RateRadarApp: App {
 
     @State private var store = AppDataStore()
     @State private var showOnboarding = !OnboardingStore.hasCompleted
-    @State private var adsInitScheduled = false
+    @State private var adForegroundID: UUID?
 
     var body: some Scene {
         WindowGroup {
@@ -41,18 +41,23 @@ struct RateRadarApp: App {
             guard !Config.offlinePreview else { return }
             // ATT/ads init only once the scene is foreground-active, +600ms —
             // never earlier (Guideline 2.1 lesson, see AdsManager).
-            if newPhase == .active, !adsInitScheduled {
-                adsInitScheduled = true
+            if newPhase == .active, adForegroundID == nil {
+                let id = UUID()
+                adForegroundID = id
                 Task {
                     do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
+                    guard adForegroundID == id else { return }
                     guard scenePhase == .active else {
-                        adsInitScheduled = false
+                        adForegroundID = nil
                         return
                     }
                     await AdsManager.shared.initAds()
                 }
             }
             if newPhase == .background {
+                // Retry a failed consent update on a real foreground transition,
+                // never just because a permission sheet closed.
+                adForegroundID = nil
                 AlertScheduler.scheduleBackgroundRefresh()
             }
         }

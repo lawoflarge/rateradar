@@ -25,8 +25,15 @@ final class AdsManager {
 
     private static let lastShownKey = "rr.interstitial.lastShownTs.v1"
 
-    private var initStarted = false
-    private(set) var sdkReady = false
+    private enum Consent { case pending, checking, allowed, unavailable }
+    private enum SDK { case idle, starting, started }
+    private var consent = Consent.pending
+    private var sdk = SDK.idle
+    private var trackingChecked = false
+    private(set) var privacyOptionsRequired = false
+    private(set) var privacyOptionsFailed = false
+    fileprivate private(set) var generation = 0
+    private var loadingInterstitial = false
     private var interstitial: InterstitialAd?
     private var policyState = InterstitialPolicy.State()
     private let interstitialDelegate = InterstitialDelegate()
@@ -36,73 +43,132 @@ final class AdsManager {
         interstitialDelegate.manager = self
     }
 
-    /// One-shot. Call from the first scenePhase == .active, after a ~600ms delay.
-    func initAds() async {
-        guard !initStarted else { return }
-        initStarted = true
+    var checkingConsent: Bool { consent == .checking }
 
-        // 1. ATT — only when undetermined; failures never block the app.
-        if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-            _ = await ATTrackingManager.requestTrackingAuthorization()
+    fileprivate var sdkReady: Bool {
+        !Config.offlinePreview && consent == .allowed && sdk == .started
+            && UMPConsentInformation.sharedInstance.canRequestAds
+    }
+
+    /// Retry an interrupted update on foreground. A completed choice is final
+    /// until the user explicitly opens privacy options.
+    func initAds() async {
+        guard !Config.offlinePreview, !checkingConsent,
+              UIApplication.shared.applicationState == .active else { return }
+        let info = UMPConsentInformation.sharedInstance
+        guard consent == .pending else {
+            updatePrivacyOptions()
+            if consent == .allowed, !info.canRequestAds {
+                consent = .unavailable
+                discardAds()
+            }
+            return
         }
 
-        // 2. UMP consent (GDPR) — best-effort, mirrors the try/catch-ignored TS block.
-        await requestConsentIfRequired()
+        consent = .checking
+        if !trackingChecked {
+            trackingChecked = true
+            if ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+                _ = await ATTrackingManager.requestTrackingAuthorization()
+            }
+        }
 
-        // 3. Mobile Ads SDK configuration + start, only once consent allows an
-        // ad request. Starting the SDK and loading an interstitial regardless of
-        // the UMP answer is exactly what the consent form asked about.
-        guard UMPConsentInformation.sharedInstance.canRequestAds else { return }
-        MobileAds.shared.requestConfiguration.maxAdContentRating = GADMaxAdContentRating.parentalGuidance
-        MobileAds.shared.requestConfiguration.tagForChildDirectedTreatment = NSNumber(value: false)
-        MobileAds.shared.requestConfiguration.tagForUnderAgeOfConsent = NSNumber(value: false)
-        await MobileAds.shared.start()
-        sdkReady = true
-
-        // 4. Preload the first interstitial.
-        await preloadInterstitial()
-    }
-
-    /// Whether this user is entitled to reopen the consent choice. Outside the
-    /// EEA/UK there is no form, so the entry that calls it must stay hidden.
-    var privacyOptionsRequired: Bool {
-        UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus == .required
-    }
-
-    /// Reopen the consent form so a granted consent can be withdrawn as easily
-    /// as it was given.
-    func presentPrivacyOptions() {
-        guard let root = Self.rootViewController() else { return }
-        UMPConsentForm.presentPrivacyOptionsForm(from: root) { _ in }
-    }
-
-    private func requestConsentIfRequired() async {
         let parameters = UMPRequestParameters()
         parameters.tagForUnderAgeOfConsent = false
         do {
-            try await UMPConsentInformation.sharedInstance.requestConsentInfoUpdate(with: parameters)
-            if UMPConsentInformation.sharedInstance.formStatus == .available,
-               UMPConsentInformation.sharedInstance.consentStatus == .required,
-               let root = Self.rootViewController() {
+            try await info.requestConsentInfoUpdate(with: parameters)
+            updatePrivacyOptions()
+            if info.consentStatus == .required {
+                guard info.formStatus == .available,
+                      UIApplication.shared.applicationState == .active,
+                      let root = Self.rootViewController() else {
+                    consent = .pending
+                    return
+                }
                 try await UMPConsentForm.loadAndPresentIfRequired(from: root)
             }
         } catch {
-            // Consent failure must never block the app (parity with ads.ts).
+            updatePrivacyOptions()
+            consent = .pending
+            return
         }
+        privacyOptionsFailed = false
+        await finishConsent()
+    }
+
+    private func finishConsent() async {
+        updatePrivacyOptions()
+        guard UMPConsentInformation.sharedInstance.canRequestAds else {
+            consent = .unavailable
+            return
+        }
+        consent = .allowed
+        guard sdk != .starting else { return }
+        if sdk == .idle {
+            sdk = .starting
+            MobileAds.shared.requestConfiguration.maxAdContentRating = GADMaxAdContentRating.parentalGuidance
+            MobileAds.shared.requestConfiguration.tagForChildDirectedTreatment = NSNumber(value: false)
+            MobileAds.shared.requestConfiguration.tagForUnderAgeOfConsent = NSNumber(value: false)
+            await MobileAds.shared.start()
+            sdk = .started
+        }
+        await preloadInterstitial()
+    }
+
+    // UMP isn't observable. Keep an existing entry visible during a failed update.
+    private func updatePrivacyOptions() {
+        let status = UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus
+        if status != .unknown { privacyOptionsRequired = status == .required }
+    }
+
+    func presentPrivacyOptions() {
+        guard !Config.offlinePreview, privacyOptionsRequired, !checkingConsent,
+              UIApplication.shared.applicationState == .active,
+              let root = Self.rootViewController() else { return }
+        let previous = consent
+        privacyOptionsFailed = false
+        consent = .checking
+        discardAds()
+        UMPConsentForm.presentPrivacyOptionsForm(from: root) { [weak self] error in
+            Task { @MainActor in
+                guard let self else { return }
+                self.privacyOptionsFailed = error != nil
+                if self.privacyOptionsFailed, previous != .allowed {
+                    // A failed form cannot authorize a request or clear a pending retry.
+                    self.updatePrivacyOptions()
+                    self.consent = previous
+                    return
+                }
+                await self.finishConsent()
+            }
+        }
+    }
+
+    private func discardAds() {
+        generation += 1
+        loadingInterstitial = false
+        interstitial?.fullScreenContentDelegate = nil
+        interstitial = nil
+        policyState.adLoaded = false
     }
 
     // MARK: - Interstitial lifecycle (interstitial.ts)
 
-    func preloadInterstitial() async {
-        guard sdkReady, interstitial == nil else { return }
+    private func preloadInterstitial() async {
+        guard sdkReady, interstitial == nil, !loadingInterstitial else { return }
+        let requestGeneration = generation
+        loadingInterstitial = true
+        defer { if generation == requestGeneration { loadingInterstitial = false } }
         do {
             let ad = try await InterstitialAd.load(
                 with: Self.interstitialUnitId, request: Request()
             )
+            guard generation == requestGeneration, sdkReady else { return }
             ad.fullScreenContentDelegate = interstitialDelegate
             interstitial = ad
             policyState.adLoaded = true
         } catch {
+            guard generation == requestGeneration else { return }
             policyState.adLoaded = false
         }
     }
@@ -111,6 +177,7 @@ final class AdsManager {
     /// (web NativeNavBridge → App.tsx onQualifyingEvent parity).
     func onQualifyingEvent() {
         policyState.count += 1
+        guard sdkReady else { return }
         let nowMs = Date().timeIntervalSince1970 * 1000
         if InterstitialPolicy.shouldShow(policyState, nowMs: nowMs),
            let ad = interstitial, let root = Self.rootViewController() {
@@ -120,7 +187,8 @@ final class AdsManager {
         }
     }
 
-    fileprivate func interstitialDismissed() {
+    fileprivate func interstitialDismissed(_ ad: FullScreenPresentingAd) {
+        guard interstitial === ad else { return }
         interstitial = nil
         policyState.adLoaded = false
         policyState.shownThisSession += 1
@@ -129,7 +197,8 @@ final class AdsManager {
         Task { await preloadInterstitial() }
     }
 
-    fileprivate func interstitialFailedToPresent() {
+    fileprivate func interstitialFailedToPresent(_ ad: FullScreenPresentingAd) {
+        guard interstitial === ad else { return }
         interstitial = nil
         policyState.adLoaded = false
         Task { await preloadInterstitial() }
@@ -144,15 +213,16 @@ final class AdsManager {
     }
 }
 
+@MainActor
 private final class InterstitialDelegate: NSObject, FullScreenContentDelegate {
     weak var manager: AdsManager?
 
     func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
-        Task { @MainActor in manager?.interstitialDismissed() }
+        manager?.interstitialDismissed(ad)
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        Task { @MainActor in manager?.interstitialFailedToPresent() }
+        manager?.interstitialFailedToPresent(ad)
     }
 }
 
@@ -173,7 +243,8 @@ struct BannerAdSlot: View {
                 // App Store screenshot capture: hide monetization chrome.
                 Color.clear.frame(height: 0)
             } else if AdsManager.shared.sdkReady {
-                BannerAdView(height: $bannerHeight)
+                BannerAdView(height: $bannerHeight, generation: AdsManager.shared.generation)
+                    .id(AdsManager.shared.generation)
                     .frame(height: bannerHeight)
                     .frame(maxWidth: .infinity)
             } else {
@@ -186,6 +257,7 @@ struct BannerAdSlot: View {
 
 private struct BannerAdView: UIViewRepresentable {
     @Binding var height: CGFloat
+    let generation: Int
 
     func makeUIView(context: Context) -> BannerView {
         let width = UIScreen.main.bounds.width
@@ -197,24 +269,40 @@ private struct BannerAdView: UIViewRepresentable {
         banner.adUnitID = AdsManager.bannerUnitId
         banner.rootViewController = AdsManager.rootViewController()
         banner.delegate = context.coordinator
-        banner.load(Request())
+        if context.coordinator.canLoad(banner) { banner.load(Request()) }
         return banner
     }
 
     func updateUIView(_ uiView: BannerView, context: Context) {}
 
-    func makeCoordinator() -> Coordinator { Coordinator(height: $height) }
+    static func dismantleUIView(_ uiView: BannerView, coordinator: Coordinator) {
+        uiView.delegate = nil
+        uiView.rootViewController = nil
+    }
 
+    func makeCoordinator() -> Coordinator { Coordinator(height: $height, generation: generation) }
+
+    @MainActor
     final class Coordinator: NSObject, BannerViewDelegate {
         @Binding var height: CGFloat
+        private let generation: Int
         private var retries = 0
-        init(height: Binding<CGFloat>) { _height = height }
+        init(height: Binding<CGFloat>, generation: Int) {
+            _height = height
+            self.generation = generation
+        }
+
+        func canLoad(_ banner: BannerView) -> Bool {
+            banner.delegate === self && AdsManager.shared.generation == generation && AdsManager.shared.sdkReady
+        }
 
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+            guard canLoad(bannerView) else { return }
             height = bannerView.adSize.size.height
         }
 
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
+            guard canLoad(bannerView) else { return }
             // The first load can race SwiftUI layout ("Invalid ad width or
             // height" while bounds are still zero) — retry once laid out.
             guard retries < 5 else {
@@ -222,7 +310,8 @@ private struct BannerAdView: UIViewRepresentable {
                 return
             }
             retries += 1
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self, weak bannerView] in
+                guard let self, let bannerView, self.canLoad(bannerView) else { return }
                 bannerView.load(Request())
             }
         }
