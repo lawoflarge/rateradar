@@ -11,6 +11,10 @@
       {
         "snapshot_at": "2026-12-19T01:07:50+00:00",
         "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-22T00:04:54+00:00",
+        "probability": 0.0
       }
     ],
     "-25": [
@@ -20,6 +24,10 @@
       },
       {
         "snapshot_at": "2026-12-19T01:07:50+00:00",
+        "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-22T00:04:54+00:00",
         "probability": 0.0
       }
     ],
@@ -31,6 +39,10 @@
       {
         "snapshot_at": "2026-12-19T01:07:50+00:00",
         "probability": 0.6286010742187464
+      },
+      {
+        "snapshot_at": "2026-12-22T00:04:54+00:00",
+        "probability": 0.5714460100446423
       }
     ],
     "25": [
@@ -41,6 +53,10 @@
       {
         "snapshot_at": "2026-12-19T01:07:50+00:00",
         "probability": 0.37139892578125355
+      },
+      {
+        "snapshot_at": "2026-12-22T00:04:54+00:00",
+        "probability": 0.42855398995535765
       }
     ],
     "50": [
@@ -51,8 +67,31 @@
       {
         "snapshot_at": "2026-12-19T01:07:50+00:00",
         "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-22T00:04:54+00:00",
+        "probability": 0.0
       }
     ]
   },
-  "top_shifts": []
+  "top_shifts": [
+    {
+      "from_snapshot_at": "2026-12-19T01:07:50+00:00",
+      "to_snapshot_at": "2026-12-22T00:04:54+00:00",
+      "outcome_label": "Hold",
+      "outcome_delta_bps": 0,
+      "from_probability": 0.6286010742187464,
+      "to_probability": 0.5714460100446423,
+      "delta_pp": -5.71550641741041
+    },
+    {
+      "from_snapshot_at": "2026-12-19T01:07:50+00:00",
+      "to_snapshot_at": "2026-12-22T00:04:54+00:00",
+      "outcome_label": "+25bp",
+      "outcome_delta_bps": 25,
+      "from_probability": 0.37139892578125355,
+      "to_probability": 0.42855398995535765,
+      "delta_pp": 5.71550641741041
+    }
+  ]
 }
