@@ -37496,6 +37496,51 @@
         "delta_bps": 50,
         "probability": 0.0,
         "post_meeting_rate": 4.625
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-50bp",
+        "delta_bps": -50,
+        "probability": 0.0,
+        "post_meeting_rate": 3.625
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-25bp",
+        "delta_bps": -25,
+        "probability": 0.0,
+        "post_meeting_rate": 3.875
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "Hold",
+        "delta_bps": 0,
+        "probability": 0.100006103515625,
+        "post_meeting_rate": 4.125
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+25bp",
+        "delta_bps": 25,
+        "probability": 0.899993896484375,
+        "post_meeting_rate": 4.375
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+50bp",
+        "delta_bps": 50,
+        "probability": 0.0,
+        "post_meeting_rate": 4.625
       }
     ],
     "2027-03-17": [
@@ -37672,6 +37717,51 @@
       },
       {
         "snapshot_at": "2026-12-22T22:45:34+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+50bp",
+        "delta_bps": 50,
+        "probability": 0.0,
+        "post_meeting_rate": 4.849998474121094
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-50bp",
+        "delta_bps": -50,
+        "probability": 0.0,
+        "post_meeting_rate": 3.8499984741210938
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-25bp",
+        "delta_bps": -25,
+        "probability": 0.0,
+        "post_meeting_rate": 4.099998474121094
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "Hold",
+        "delta_bps": 0,
+        "probability": 0.2471509660993263,
+        "post_meeting_rate": 4.349998474121094
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+25bp",
+        "delta_bps": 25,
+        "probability": 0.7528490339006737,
+        "post_meeting_rate": 4.599998474121094
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
         "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
         "source_date": "2026-12-22",
         "outcome_label": "+50bp",
@@ -37860,6 +37950,51 @@
         "delta_bps": 50,
         "probability": 0.0,
         "post_meeting_rate": 5.038210732596262
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-50bp",
+        "delta_bps": -50,
+        "probability": 0.0,
+        "post_meeting_rate": 4.038210732596262
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-25bp",
+        "delta_bps": -25,
+        "probability": 0.0,
+        "post_meeting_rate": 4.288210732596262
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "Hold",
+        "delta_bps": 0,
+        "probability": 0.6728319440569237,
+        "post_meeting_rate": 4.538210732596262
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+25bp",
+        "delta_bps": 25,
+        "probability": 0.3271680559430763,
+        "post_meeting_rate": 4.788210732596262
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+50bp",
+        "delta_bps": 50,
+        "probability": 0.0,
+        "post_meeting_rate": 5.038210732596262
       }
     ],
     "2027-06-09": [
@@ -38036,6 +38171,51 @@
       },
       {
         "snapshot_at": "2026-12-22T22:45:34+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+50bp",
+        "delta_bps": 50,
+        "probability": 0.0,
+        "post_meeting_rate": 5.120002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-50bp",
+        "delta_bps": -50,
+        "probability": 0.0,
+        "post_meeting_rate": 4.120002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-25bp",
+        "delta_bps": -25,
+        "probability": 0.0,
+        "post_meeting_rate": 4.370002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "Hold",
+        "delta_bps": 0,
+        "probability": 0.6000017438616077,
+        "post_meeting_rate": 4.620002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+25bp",
+        "delta_bps": 25,
+        "probability": 0.39999825613839235,
+        "post_meeting_rate": 4.870002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
         "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
         "source_date": "2026-12-22",
         "outcome_label": "+50bp",
@@ -38224,6 +38404,51 @@
         "delta_bps": 50,
         "probability": 0.0,
         "post_meeting_rate": 5.227141244070871
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-50bp",
+        "delta_bps": -50,
+        "probability": 0.0,
+        "post_meeting_rate": 4.220002310616629
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-25bp",
+        "delta_bps": -25,
+        "probability": 0.0,
+        "post_meeting_rate": 4.470002310616629
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "Hold",
+        "delta_bps": 0,
+        "probability": 0.8999982561383923,
+        "post_meeting_rate": 4.720002310616629
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+25bp",
+        "delta_bps": 25,
+        "probability": 0.10000174386160765,
+        "post_meeting_rate": 4.970002310616629
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+50bp",
+        "delta_bps": 50,
+        "probability": 0.0,
+        "post_meeting_rate": 5.220002310616629
       }
     ],
     "2027-09-15": [
@@ -38406,6 +38631,51 @@
         "delta_bps": 50,
         "probability": 0.0,
         "post_meeting_rate": 5.245002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-50bp",
+        "delta_bps": -50,
+        "probability": 0.0,
+        "post_meeting_rate": 4.245002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-25bp",
+        "delta_bps": -25,
+        "probability": 0.0,
+        "post_meeting_rate": 4.495002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "Hold",
+        "delta_bps": 0,
+        "probability": 0.980010986328125,
+        "post_meeting_rate": 4.745002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+25bp",
+        "delta_bps": 25,
+        "probability": 0.019989013671875,
+        "post_meeting_rate": 4.995002746582031
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+50bp",
+        "delta_bps": 50,
+        "probability": 0.0,
+        "post_meeting_rate": 5.245002746582031
       }
     ],
     "2027-11-17": [
@@ -38582,6 +38852,51 @@
       },
       {
         "snapshot_at": "2026-12-22T22:45:34+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+50bp",
+        "delta_bps": 50,
+        "probability": 0.0,
+        "post_meeting_rate": 5.25
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-50bp",
+        "delta_bps": -50,
+        "probability": 0.0,
+        "post_meeting_rate": 4.25
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "-25bp",
+        "delta_bps": -25,
+        "probability": 0.220001220703125,
+        "post_meeting_rate": 4.5
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "Hold",
+        "delta_bps": 0,
+        "probability": 0.779998779296875,
+        "post_meeting_rate": 4.75
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
+        "source_date": "2026-12-22",
+        "outcome_label": "+25bp",
+        "delta_bps": 25,
+        "probability": 0.0,
+        "post_meeting_rate": 5.0
+      },
+      {
+        "snapshot_at": "2026-12-23T02:03:29+00:00",
         "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
         "source_date": "2026-12-22",
         "outcome_label": "+50bp",
