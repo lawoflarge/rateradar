@@ -23,6 +23,10 @@
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
         "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
+        "probability": 0.0
       }
     ],
     "-25": [
@@ -44,6 +48,10 @@
       },
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
         "probability": 0.0
       }
     ],
@@ -67,6 +75,10 @@
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
         "probability": 0.8999982561383923
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
+        "probability": 0.871442522321427
       }
     ],
     "25": [
@@ -89,6 +101,10 @@
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
         "probability": 0.10000174386160765
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
+        "probability": 0.12855747767857295
       }
     ],
     "50": [
@@ -111,6 +127,10 @@
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
         "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
+        "probability": 0.0
       }
     ]
   },
@@ -125,6 +145,15 @@
       "delta_pp": -2.85557338169653
     },
     {
+      "from_snapshot_at": "2026-12-23T02:03:29+00:00",
+      "to_snapshot_at": "2026-12-23T22:35:53+00:00",
+      "outcome_label": "Hold",
+      "outcome_delta_bps": 0,
+      "from_probability": 0.8999982561383923,
+      "to_probability": 0.871442522321427,
+      "delta_pp": -2.85557338169653
+    },
+    {
       "from_snapshot_at": "2026-12-22T22:45:34+00:00",
       "to_snapshot_at": "2026-12-23T02:03:29+00:00",
       "outcome_label": "+25bp",
@@ -132,15 +161,6 @@
       "from_probability": 0.07144601004464235,
       "to_probability": 0.10000174386160765,
       "delta_pp": 2.85557338169653
-    },
-    {
-      "from_snapshot_at": "2026-12-19T01:07:50+00:00",
-      "to_snapshot_at": "2026-12-22T00:04:54+00:00",
-      "outcome_label": "Hold",
-      "outcome_delta_bps": 0,
-      "from_probability": 0.9314270019531286,
-      "to_probability": 0.9085649762834827,
-      "delta_pp": -2.2862025669645902
     }
   ]
 }

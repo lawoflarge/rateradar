@@ -23,6 +23,10 @@
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
         "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
+        "probability": 0.0
       }
     ],
     "-25": [
@@ -44,6 +48,10 @@
       },
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
+        "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
         "probability": 0.0
       }
     ],
@@ -67,6 +75,10 @@
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
         "probability": 0.100006103515625
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
+        "probability": 0.079986572265625
       }
     ],
     "25": [
@@ -89,6 +101,10 @@
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
         "probability": 0.899993896484375
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
+        "probability": 0.920013427734375
       }
     ],
     "50": [
@@ -111,10 +127,32 @@
       {
         "snapshot_at": "2026-12-23T02:03:29+00:00",
         "probability": 0.0
+      },
+      {
+        "snapshot_at": "2026-12-23T22:35:53+00:00",
+        "probability": 0.0
       }
     ]
   },
   "top_shifts": [
+    {
+      "from_snapshot_at": "2026-12-23T02:03:29+00:00",
+      "to_snapshot_at": "2026-12-23T22:35:53+00:00",
+      "outcome_label": "Hold",
+      "outcome_delta_bps": 0,
+      "from_probability": 0.100006103515625,
+      "to_probability": 0.079986572265625,
+      "delta_pp": -2.001953125
+    },
+    {
+      "from_snapshot_at": "2026-12-23T02:03:29+00:00",
+      "to_snapshot_at": "2026-12-23T22:35:53+00:00",
+      "outcome_label": "+25bp",
+      "outcome_delta_bps": 25,
+      "from_probability": 0.899993896484375,
+      "to_probability": 0.920013427734375,
+      "delta_pp": 2.001953125
+    },
     {
       "from_snapshot_at": "2026-12-18T21:37:53+00:00",
       "to_snapshot_at": "2026-12-19T01:07:50+00:00",
@@ -123,15 +161,6 @@
       "from_probability": 0.1199951171875,
       "to_probability": 0.100006103515625,
       "delta_pp": -1.9989013671875
-    },
-    {
-      "from_snapshot_at": "2026-12-18T21:37:53+00:00",
-      "to_snapshot_at": "2026-12-19T01:07:50+00:00",
-      "outcome_label": "+25bp",
-      "outcome_delta_bps": 25,
-      "from_probability": 0.8800048828125,
-      "to_probability": 0.899993896484375,
-      "delta_pp": 1.9989013671875
     }
   ]
 }
