@@ -41,6 +41,11 @@ export default async function GlossaryTermPage({ params }: PageProps) {
   const t = getTerm(slug);
   if (!t) notFound();
 
+  // Apple limits campaign names to 30 characters. Keep the public glossary URL intact.
+  const campaign = t.slug === "conditional-probability"
+    ? "glossary-conditional-prob"
+    : `glossary-${t.slug}`;
+
   // 4 sibling terms (next ones, wrapping) as related links.
   const idx = TERMS.findIndex((x) => x.slug === t.slug);
   const related = Array.from({ length: 4 }, (_, k) => TERMS[(idx + k + 1) % TERMS.length]);
@@ -105,7 +110,7 @@ export default async function GlossaryTermPage({ params }: PageProps) {
       </div>
 
       <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <AppStoreBadge slug={`glossary-${t.slug}`} />
+        <AppStoreBadge slug={campaign} />
         <span className="max-w-xs text-sm leading-relaxed text-ink-mute">
           Every term is explained inside the{" "}
           <Link
