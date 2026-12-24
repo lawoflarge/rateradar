@@ -117,7 +117,6 @@ export default function RootLayout({
             name: "RateRadar: Fed Rate Tracker",
             applicationCategory: "FinanceApplication",
             operatingSystem: "iOS 17.0 or later",
-            softwareVersion: "1.3.1",
             screenshot: Object.keys(screenshots).map((id) => `${SITE_URL}/shots/${id}.webp`),
             url: SITE_URL,
             installUrl: appStoreUrl("schema"),

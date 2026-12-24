@@ -137,7 +137,7 @@ export default async function Home() {
             <AppScreenshot id="01" sizes="(max-width: 380px) 63vw, 240px" priority />
           </div>
           <figcaption className="mt-5 text-center text-sm text-ink-mute">
-            Version 1.4 preview · Tap to enlarge
+            RateRadar 1.4 · Tap to enlarge
           </figcaption>
         </figure>
       </header>
@@ -153,7 +153,7 @@ export default async function Home() {
           Plan for the next announcement
         </h2>
         <p className="mt-3 max-w-2xl leading-relaxed text-ink-soft">
-          Preview the English screens in version 1.4, captured on December 18, 2026. Tap to enlarge.
+          These screenshots show RateRadar 1.4 in English on December 18, 2026. Tap to enlarge.
         </p>
         <ul className="mt-8 flex snap-x gap-5 overflow-x-auto px-2 pb-5 pt-2 md:justify-center md:gap-8">
           {SHOTS.map(([id, caption]) => (

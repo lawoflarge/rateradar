@@ -131,7 +131,7 @@ export default function FedRateTrackerAppPage() {
       <Rule />
 
       <section className="my-12">
-        <SectionLabel>Version 1.4 preview · December 18, 2026 · Tap to enlarge</SectionLabel>
+        <SectionLabel>RateRadar 1.4 · December 18, 2026 · Tap to enlarge</SectionLabel>
         <div className="mt-8 space-y-12">
           {SCREENS.map((s, i) => (
             <article
