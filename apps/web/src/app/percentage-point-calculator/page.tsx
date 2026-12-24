@@ -77,7 +77,7 @@ export default function PercentagePointPage() {
         <figure className="mx-auto w-full max-w-[200px]">
           <AppScreenshot id="02" sizes="200px" />
           <figcaption className="mt-3 text-sm text-ink-mute">
-            Version 1.4 preview. The alert threshold is set to eight percentage points.
+            RateRadar 1.4. The alert threshold is set to eight percentage points.
           </figcaption>
         </figure>
       </section>
