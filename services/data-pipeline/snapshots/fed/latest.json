@@ -1,6 +1,6 @@
 {
   "bank_code": "FED",
-  "snapshot_at": "2026-12-24T22:30:14+00:00",
+  "snapshot_at": "2026-12-25T02:20:24+00:00",
   "methodology_version": "1.3.0",
   "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
   "rows": [
