@@ -1,6 +1,6 @@
 {
   "bank_code": "FED",
-  "snapshot_at": "2026-12-25T02:20:24+00:00",
+  "snapshot_at": "2026-12-25T22:29:57+00:00",
   "methodology_version": "1.3.0",
   "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
   "rows": [
@@ -224,7 +224,7 @@
       "meeting_date": "2027-09-15",
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
-      "probability": 1.0,
+      "probability": 0.980010986328125,
       "post_meeting_rate": 4.760002136230469,
       "source_date": "2026-12-24"
     },
@@ -232,7 +232,7 @@
       "meeting_date": "2027-09-15",
       "outcome_label": "+25bp",
       "outcome_delta_bps": 25,
-      "probability": 0.0,
+      "probability": 0.019989013671875,
       "post_meeting_rate": 5.010002136230469,
       "source_date": "2026-12-24"
     },
@@ -249,7 +249,7 @@
       "outcome_label": "-50bp",
       "outcome_delta_bps": -50,
       "probability": 0.0,
-      "post_meeting_rate": 4.260002136230469,
+      "post_meeting_rate": 4.2649993896484375,
       "source_date": "2026-12-24"
     },
     {
@@ -257,7 +257,7 @@
       "outcome_label": "-25bp",
       "outcome_delta_bps": -25,
       "probability": 0.220001220703125,
-      "post_meeting_rate": 4.510002136230469,
+      "post_meeting_rate": 4.5149993896484375,
       "source_date": "2026-12-24"
     },
     {
@@ -265,7 +265,7 @@
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
       "probability": 0.779998779296875,
-      "post_meeting_rate": 4.760002136230469,
+      "post_meeting_rate": 4.7649993896484375,
       "source_date": "2026-12-24"
     },
     {
@@ -273,7 +273,7 @@
       "outcome_label": "+25bp",
       "outcome_delta_bps": 25,
       "probability": 0.0,
-      "post_meeting_rate": 5.010002136230469,
+      "post_meeting_rate": 5.0149993896484375,
       "source_date": "2026-12-24"
     },
     {
@@ -281,7 +281,7 @@
       "outcome_label": "+50bp",
       "outcome_delta_bps": 50,
       "probability": 0.0,
-      "post_meeting_rate": 5.260002136230469,
+      "post_meeting_rate": 5.2649993896484375,
       "source_date": "2026-12-24"
     }
   ]
