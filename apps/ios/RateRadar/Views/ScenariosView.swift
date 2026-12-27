@@ -56,7 +56,7 @@ private struct ScenarioBuilderView: View {
         )
     }
 
-    private let bankLabel = "Federal Reserve"
+    private let bankLabel = BankCode.fed.displayName
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
@@ -122,7 +122,7 @@ private struct ScenarioBuilderView: View {
                     Button {
                         outcomeId = o.id
                     } label: {
-                        Text("\(o.label) · \(RateMath.pct0(o.probability * 100))%")
+                        Text("\(RateDisplay.outcome(o.label)) · \(RateDisplay.probability(o.probability))")
                             .font(.rrMono(12))
                             .foregroundStyle(active ? RR.cut : RR.inkMute)
                             .padding(.horizontal, 10)
@@ -144,20 +144,16 @@ private struct ScenarioBuilderView: View {
     // MARK: Disclaimer
 
     private var disclaimer: some View {
-        (
-            Text("What-if scenario. Assumes the subsequent meetings' market-implied distributions are ")
-            + Text("unchanged").font(.rrSans(12, weight: .semibold))
-            + Text(" (independence) and re-anchors the path on the selected outcome. This is not a forecast.")
-        )
-        .font(.rrSans(12))
-        .foregroundStyle(RR.inkMute)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RR.creamSoft)
-        .overlay(alignment: .leading) {
-            Rectangle().fill(RR.cut.opacity(0.4)).frame(width: 2)
-        }
+        Text("This scenario starts from the outcome you choose. It assumes probabilities at later meetings **stay the same**. It is not a forecast.")
+            .font(.rrSans(12))
+            .foregroundStyle(RR.inkMute)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RR.creamSoft)
+            .overlay(alignment: .leading) {
+                Rectangle().fill(RR.cut.opacity(0.4)).frame(width: 2)
+            }
     }
 
     // MARK: Baseline curve
@@ -192,11 +188,11 @@ private struct ScenarioBuilderView: View {
                 ImpliedRateCurveView(
                     snapshots: conditional.after,
                     startingRate: conditional.startingRate,
-                    bankLabel: "\(bankLabel), if \(conditional.anchorLabel)",
+                    bankLabel: String(localized: "\(bankLabel), if \(conditional.anchorLabel)"),
                     anchorLabel: conditional.anchorLabel
                 )
             } else {
-                Text("This is the last scheduled meeting, so there is no subsequent path to project. Pick an earlier meeting.")
+                Text("There are no later estimates in this series. Pick an earlier meeting.")
                     .font(.rrSans(14))
                     .foregroundStyle(RR.inkMute)
             }

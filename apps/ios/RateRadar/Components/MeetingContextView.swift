@@ -37,7 +37,7 @@ struct MeetingContextView: View {
                     .foregroundStyle(RR.inkMute)
                     .padding(.bottom, 12)
 
-                HStack(alignment: .top, spacing: 12) {
+                FittingRow(alignment: .top) {
                     if let prior {
                         MiniCard(label: "Prior meeting", data: prior)
                     } else {
@@ -66,7 +66,7 @@ struct MeetingContextView: View {
         }
     }
 
-    private func placeholder(_ text: String) -> some View {
+    private func placeholder(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(.rrSans(14))
             .foregroundStyle(RR.inkMute)
@@ -83,20 +83,12 @@ struct MeetingContextView: View {
     /// "See methodology for the full derivation." — the inline link routes
     /// natively to the methodology screen via OpenURLAction.
     private var footnote: AttributedString {
-        var s = AttributedString(
-            "Estimates for later meetings depend on the rate path through earlier decisions. See "
-        )
-        var link = AttributedString("methodology")
-        link.link = URL(string: "rateradar://methodology")
-        link.foregroundColor = RR.inkSoft
-        s += link
-        s += AttributedString(" for the full derivation.")
-        return s
+        .article("Estimates for later meetings depend on the rate path through earlier decisions. See [methodology](rateradar://methodology) for the full derivation.", linkColor: RR.inkSoft)
     }
 }
 
 private struct MiniCard: View {
-    let label: String
+    let label: LocalizedStringKey
     let data: MeetingProbabilities
 
     @Environment(Router.self) private var router
@@ -117,13 +109,13 @@ private struct MiniCard: View {
                     .padding(.top, 4)
                 if let top = data.topOutcome {
                     HStack(spacing: 4) {
-                        Text(top.label)
+                        Text(RateDisplay.outcome(top.label))
                             .font(.rrMono(14))
                             .foregroundStyle(RR.ink)
                         Text("·")
                             .font(.rrSans(14))
                             .foregroundStyle(RR.inkMute)
-                        Text("\(Int((top.probability * 100).rounded()))%")
+                        Text(RateDisplay.probability(top.probability))
                             .font(.rrMono(14))
                             .foregroundStyle(RR.inkMute)
                     }

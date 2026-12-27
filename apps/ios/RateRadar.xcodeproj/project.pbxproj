@@ -21,6 +21,7 @@
 		321B673760C5F18CF26DA132 /* ScenariosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CEF10CDB9F98054CC0C193 /* ScenariosView.swift */; };
 		35A90D184722AB1D0EE35768 /* ECBHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11D13D3FD8C1360E2F6708ED /* ECBHubView.swift */; };
 		37438E12672CF3D195574B05 /* InterstitialPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF23EB024BE42D37B4DC72B5 /* InterstitialPolicy.swift */; };
+		3B974BAE1B97C8E5244847C1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 33E6F712DC3A7D3EF762425E /* Localizable.xcstrings */; };
 		41E8C243F45B15063F2B5C0B /* MeetingProbability.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1BC5BAA0B7CF070D7FAB485 /* MeetingProbability.swift */; };
 		49E2669D5CA065AEAB8A4B1D /* MeetingCountdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F4797EBD92AC87F1D4BB86 /* MeetingCountdownView.swift */; };
 		50C3923F99008487EC29DFA5 /* BrokersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37FEE2FDCAF4AF727BC1D312 /* BrokersView.swift */; };
@@ -31,6 +32,8 @@
 		587D5A766C53B7DC987BC921 /* PrivacyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50B238498E2C7D0BD612356F /* PrivacyView.swift */; };
 		5AB195B1B364C9850D894599 /* ImpliedRateCurveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDAA2082691AC03EAA3E6EB2 /* ImpliedRateCurveView.swift */; };
 		5E394B4432310E6A5E22A3E1 /* MeetingContextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 364C03DF060ED34980B9C273 /* MeetingContextView.swift */; };
+		5FAEADF738B2C00F25D5C199 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9DA15581702A21443ED0B4C2 /* InfoPlist.xcstrings */; };
+		6A7577573DA64057E5399615 /* RateDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 045DDA2CA455BA26FD5D09B8 /* RateDisplay.swift */; };
 		6C2A257DA0342705190B3954 /* RateMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A68B00F985108DD7C0208C7 /* RateMathTests.swift */; };
 		72061D3F10488000560F4E90 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ACDD5904AFE8D8632648E74D /* Assets.xcassets */; };
 		72F67C593FB5080211C18593 /* JetBrainsMono-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 021AF42B69F137E1C5529C8C /* JetBrainsMono-Medium.ttf */; };
@@ -58,6 +61,7 @@
 		BEAF4A5BFBFCEF51155D2917 /* OnboardingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9CA5BB6CB6C86863DFCBB4F /* OnboardingStore.swift */; };
 		C31507830E91E9C4C4AE3959 /* MostLikelyPathView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A538645CA2FFFB38F3DB3BD3 /* MostLikelyPathView.swift */; };
 		C723A941D8A9843C9E6B9C82 /* GoogleUserMessagingPlatform in Frameworks */ = {isa = PBXBuildFile; productRef = 8D7CCA2C1CD522869182533C /* GoogleUserMessagingPlatform */; };
+		C9429D6C307E95BA8AA8004C /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEFD8E0B4A2DC4DA9D10CCF2 /* LocalizationTests.swift */; };
 		D5C75F2360165A806D79804F /* CrossPromotionCore in Frameworks */ = {isa = PBXBuildFile; productRef = 220053B64BC7F0E1D666A4E8 /* CrossPromotionCore */; };
 		DCF85780B1A51647EBAE9790 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = B605CAC9466304CEDA936AD7 /* App.swift */; };
 		E4169A6B33E9F09C3C365233 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A5FEFE0F2102BFB76CA8346 /* OnboardingView.swift */; };
@@ -88,6 +92,7 @@
 /* Begin PBXFileReference section */
 		01E32D90C1B94DF3F4A94568 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
 		021AF42B69F137E1C5529C8C /* JetBrainsMono-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "JetBrainsMono-Medium.ttf"; sourceTree = "<group>"; };
+		045DDA2CA455BA26FD5D09B8 /* RateDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RateDisplay.swift; sourceTree = "<group>"; };
 		06A0616BEC65495E8098E173 /* ProbabilitySeries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProbabilitySeries.swift; sourceTree = "<group>"; };
 		076282A7B80178C6FB531722 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		11D13D3FD8C1360E2F6708ED /* ECBHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ECBHubView.swift; sourceTree = "<group>"; };
@@ -95,6 +100,7 @@
 		1927E5A665967FCEF07E8EA2 /* AlertEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertEngineTests.swift; sourceTree = "<group>"; };
 		27DE13A3C73E3C00CC7B0382 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		2EBB9AE96952832EE2289351 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
+		33E6F712DC3A7D3EF762425E /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		358D23D73055AE1BCDA52819 /* ReviewPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompt.swift; sourceTree = "<group>"; };
 		364C03DF060ED34980B9C273 /* MeetingContextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingContextView.swift; sourceTree = "<group>"; };
 		37FEE2FDCAF4AF727BC1D312 /* BrokersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrokersView.swift; sourceTree = "<group>"; };
@@ -124,6 +130,7 @@
 		970FDB95A1B94DD5D8008804 /* JetBrainsMono-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "JetBrainsMono-SemiBold.ttf"; sourceTree = "<group>"; };
 		974D162A88494015CE4B9CFE /* RateRadar.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = RateRadar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9A5FEFE0F2102BFB76CA8346 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		9DA15581702A21443ED0B4C2 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		A1BC5BAA0B7CF070D7FAB485 /* MeetingProbability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingProbability.swift; sourceTree = "<group>"; };
 		A200F14CF948857A78FE9A8C /* NotificationsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsManager.swift; sourceTree = "<group>"; };
 		A538645CA2FFFB38F3DB3BD3 /* MostLikelyPathView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MostLikelyPathView.swift; sourceTree = "<group>"; };
@@ -136,6 +143,7 @@
 		B85C119AA776181DF330EF7F /* HistoricalChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoricalChartView.swift; sourceTree = "<group>"; };
 		BA723168C6C739182D26DACC /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.ttf"; sourceTree = "<group>"; };
 		BEB844E8D6DFBA9C479492FA /* ReviewGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewGateTests.swift; sourceTree = "<group>"; };
+		BEFD8E0B4A2DC4DA9D10CCF2 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
 		C334D25DB6ED1724F3F602A9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C560C9481056F38ADE9E042C /* IBMPlexSerif-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "IBMPlexSerif-Medium.ttf"; sourceTree = "<group>"; };
 		C75064878D6FC7AA624C6AC0 /* MeetingDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingDetailView.swift; sourceTree = "<group>"; };
@@ -222,6 +230,7 @@
 				1927E5A665967FCEF07E8EA2 /* AlertEngineTests.swift */,
 				762E6479095AD158334D05AC /* APIDecodingTests.swift */,
 				B6C77DF30692E3E06DE2C5C6 /* InterstitialPolicyTests.swift */,
+				BEFD8E0B4A2DC4DA9D10CCF2 /* LocalizationTests.swift */,
 				6A68B00F985108DD7C0208C7 /* RateMathTests.swift */,
 				BEB844E8D6DFBA9C479492FA /* ReviewGateTests.swift */,
 			);
@@ -261,6 +270,8 @@
 			children = (
 				ACDD5904AFE8D8632648E74D /* Assets.xcassets */,
 				C334D25DB6ED1724F3F602A9 /* Info.plist */,
+				9DA15581702A21443ED0B4C2 /* InfoPlist.xcstrings */,
+				33E6F712DC3A7D3EF762425E /* Localizable.xcstrings */,
 				46A09F46A0D23D41E22C8333 /* PrivacyInfo.xcprivacy */,
 				FE4B3A060B72B5412CE3D401 /* Promotions.xcstrings */,
 				EB2FEE5B836647455DEF2F2C /* Fonts */,
@@ -281,6 +292,7 @@
 				EF23EB024BE42D37B4DC72B5 /* InterstitialPolicy.swift */,
 				A200F14CF948857A78FE9A8C /* NotificationsManager.swift */,
 				E9CA5BB6CB6C86863DFCBB4F /* OnboardingStore.swift */,
+				045DDA2CA455BA26FD5D09B8 /* RateDisplay.swift */,
 				7D3C7F758B1F8FB4D3D66E59 /* RateMath.swift */,
 				358D23D73055AE1BCDA52819 /* ReviewPrompt.swift */,
 			);
@@ -395,7 +407,12 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				de,
 				en,
+				es,
+				fr,
+				it,
+				nl,
 			);
 			mainGroup = 126CAD44B1A96B27560A1962;
 			minimizedProjectReferenceProxies = 1;
@@ -424,12 +441,14 @@
 				1C2F1B9B7E897D283BABA6AC /* IBMPlexSerif-Medium.ttf in Resources */,
 				29C80104C494F24AD71F23B2 /* IBMPlexSerif-Regular.ttf in Resources */,
 				97E56D3AD14F429D5DDB98DB /* IBMPlexSerif-SemiBold.ttf in Resources */,
+				5FAEADF738B2C00F25D5C199 /* InfoPlist.xcstrings in Resources */,
 				8A88407F540FC2AB98A591B6 /* Inter-Medium.ttf in Resources */,
 				539DD390B045A90465F806BA /* Inter-Regular.ttf in Resources */,
 				A786A934DA063D958CE9E76C /* Inter-SemiBold.ttf in Resources */,
 				72F67C593FB5080211C18593 /* JetBrainsMono-Medium.ttf in Resources */,
 				FC956543930708CAF299055D /* JetBrainsMono-Regular.ttf in Resources */,
 				7A2E18381A55F724FF7292E2 /* JetBrainsMono-SemiBold.ttf in Resources */,
+				3B974BAE1B97C8E5244847C1 /* Localizable.xcstrings in Resources */,
 				8AB20D238D911224210EAC7A /* PrivacyInfo.xcprivacy in Resources */,
 				FE79CF9ED0CDDC034D0D145F /* Promotions.xcstrings in Resources */,
 			);
@@ -479,6 +498,7 @@
 				587D5A766C53B7DC987BC921 /* PrivacyView.swift in Sources */,
 				2E4806ABCFE79C7B2524F5A9 /* ProbabilitySeries.swift in Sources */,
 				E49DC2B66861708F363ED6CC /* ProbabilityTableView.swift in Sources */,
+				6A7577573DA64057E5399615 /* RateDisplay.swift in Sources */,
 				F66D7EE10A63CDDECD52C8D5 /* RateMath.swift in Sources */,
 				1068E010351FCD1A0354D3F9 /* ReviewPrompt.swift in Sources */,
 				A28576CDD52D62D84A6CD85A /* RootView.swift in Sources */,
@@ -496,6 +516,7 @@
 				86EAE2C1BAEB4F3C7ED0D10E /* APIDecodingTests.swift in Sources */,
 				BEA9FDFBA65AEB4870E09D5F /* AlertEngineTests.swift in Sources */,
 				B1C38025A721638D17CD3F20 /* InterstitialPolicyTests.swift in Sources */,
+				C9429D6C307E95BA8AA8004C /* LocalizationTests.swift in Sources */,
 				6C2A257DA0342705190B3954 /* RateMathTests.swift in Sources */,
 				99A75315D38A0E4F59988224 /* ReviewGateTests.swift in Sources */,
 			);

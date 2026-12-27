@@ -7,7 +7,8 @@ struct MeetingCountdownView: View {
         TimelineView(.everyMinute) { context in
             if let release = meeting.release,
                let days = RateMath.daysUntil(meeting.meetingDate, now: context.date) {
-                let day = days == 0 ? "Today" : days == 1 ? "Tomorrow" : "In \(days) days"
+                let day = days == 0 ? String(localized: "Today")
+                    : days == 1 ? String(localized: "Tomorrow") : String(localized: "In \(days) days")
                 Text(release > context.date
                      ? "\(day) · \(RateMath.berlinTime(release)) Berlin time"
                      : "Scheduled release time has passed")
@@ -74,7 +75,7 @@ struct PolicyReferenceView: View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(bank == .fed ? "Fed target range" : "ECB deposit facility rate")
             if let rate = RateMath.publishedRate(bank, at: now) {
-                Text(bank == .fed ? "4.00% to 4.25%" : String(format: "%.2f%%", rate))
+                Text(bank == .fed ? String(localized: "4.00% to 4.25%") : RateDisplay.percent(rate, digits: 2))
                     .font(.rrSerif(32, weight: .medium))
                     .foregroundStyle(RR.ink)
             } else {

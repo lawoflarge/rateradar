@@ -24,7 +24,7 @@ struct CompareView: View {
                     SectionLabel("Fed · market estimates")
                     MethodologyBadgeView()
                     MostLikelyPathView(snapshots: store.fed, label: "Expected Fed change")
-                    ImpliedRateCurveView(snapshots: store.fed, startingRate: anchor, bankLabel: "Federal Reserve")
+                    ImpliedRateCurveView(snapshots: store.fed, startingRate: anchor, bankLabel: BankCode.fed.displayName)
                 }
                 Text("A comparison of forecast paths needs a forward curve for both banks. ECB estimates are unavailable.")
                     .font(.rrSans(14))

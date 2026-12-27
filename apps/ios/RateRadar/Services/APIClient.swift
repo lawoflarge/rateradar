@@ -59,7 +59,7 @@ enum APIError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .badStatus(let code): return "Network error (\(code))"
+        case .badStatus(let code): return String(localized: "Network error (\(String(code)))")
         }
     }
 }

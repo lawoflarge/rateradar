@@ -103,16 +103,16 @@ final class RateMathTests: XCTestCase {
         let points = RateMath.curvePoints([a, b], startingRate: 3.625)
 
         XCTAssertEqual(points.count, 3) // "Now" anchor + one per meeting
-        XCTAssertEqual(points[0].label, "Now")
-        XCTAssertEqual(points[0].fullLabel, "Now")
+        XCTAssertEqual(points[0].label, String(localized: "Now"))
+        XCTAssertEqual(points[0].fullLabel, String(localized: "Now"))
         XCTAssertEqual(points[0].rate, 3.625, accuracy: 1e-12)
 
-        XCTAssertEqual(points[1].label, "Jun 17")
-        XCTAssertEqual(points[1].fullLabel, "Wed, Jun 17")
+        XCTAssertEqual(points[1].label, RateMath.shortDate("2026-06-17"))
+        XCTAssertEqual(points[1].fullLabel, RateMath.weekdayShortDate("2026-06-17"))
         XCTAssertEqual(points[1].rate, 3.375, accuracy: 1e-12) // 3.625 - 25/100
 
-        XCTAssertEqual(points[2].label, "Jul 29")
-        XCTAssertEqual(points[2].fullLabel, "Wed, Jul 29")
+        XCTAssertEqual(points[2].label, RateMath.shortDate("2026-07-29"))
+        XCTAssertEqual(points[2].fullLabel, RateMath.weekdayShortDate("2026-07-29"))
         XCTAssertEqual(points[2].rate, 3.625, accuracy: 1e-12) // chained off points[1]
     }
 
@@ -146,7 +146,7 @@ final class RateMathTests: XCTestCase {
         ))
         XCTAssertEqual(scenario.startingRate, 3.375, accuracy: 1e-12)
         XCTAssertEqual(scenario.after.map(\.meeting.id), ["B", "C"])
-        XCTAssertEqual(scenario.anchorLabel, "Jun 17: -25bp")
+        XCTAssertEqual(scenario.anchorLabel, String(localized: "\(RateMath.shortDate("2026-06-17")): \(RateDisplay.outcome("-25bp"))"))
     }
 
     func testBuildConditionalMeetingOrOutcomeNotFoundIsNil() {

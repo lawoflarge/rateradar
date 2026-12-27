@@ -172,7 +172,7 @@ enum AlertScheduler {
             ) {
                 let stamp = RateMath.berlinTimestamp(captured)
                 schedule(id: "\(shiftPrefix)\(m.id)", title: alert.title,
-                         body: "\(RateMath.shortDateYear(m.meeting.meetingDate)) · \(alert.body) Quotes \(RateMath.shortDateYear(session)) · calculated \(stamp).",
+                         body: String(localized: "\(RateMath.shortDateYear(m.meeting.meetingDate)) · \(alert.body) Quotes \(RateMath.shortDateYear(session)) · calculated \(stamp)."),
                          meetingId: m.id, trigger: nil)
             }
         }

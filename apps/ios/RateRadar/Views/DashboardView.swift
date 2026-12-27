@@ -30,12 +30,12 @@ struct DashboardView: View {
 
                 if let first = store.fed.first, let top = first.topOutcome, let anchor = first.anchor {
                     SectionLabel("Fed estimate · \(RateMath.shortDateYear(first.meeting.meetingDate))")
-                    Text("\(top.label) · \(RateMath.pct0(top.probability * 100))%")
+                    Text("\(RateDisplay.outcome(top.label)) · \(RateDisplay.probability(top.probability))")
                         .font(.rrSerif(32, weight: .medium))
                         .foregroundStyle(RR.ink)
                     MethodologyBadgeView()
                     MostLikelyPathView(snapshots: store.fed, label: "Fed · expected change")
-                    ImpliedRateCurveView(snapshots: store.fed, startingRate: anchor, bankLabel: "Federal Reserve")
+                    ImpliedRateCurveView(snapshots: store.fed, startingRate: anchor, bankLabel: BankCode.fed.displayName)
                     RRRule()
                     SectionLabel("Per-meeting probabilities · Fed")
                     ForEach(Array(store.fed.prefix(3))) { row in
@@ -73,8 +73,8 @@ struct DashboardView: View {
                 .font(.rrSans(14))
                 .foregroundStyle(RR.inkMute)
 
-            HStack(spacing: 0) {
-                Text("Built by ")
+            HStack(spacing: 3) {
+                Text("Built by")
                     .foregroundStyle(RR.inkMute)
                 Link("lawoflarge", destination: URL(string: "https://github.com/lawoflarge")!)
                     .foregroundStyle(RR.cut)

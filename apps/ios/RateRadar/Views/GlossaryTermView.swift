@@ -125,10 +125,10 @@ struct GlossaryTermView: View {
     }
 
     private static func breadcrumbText(_ t: GlossaryTerm) -> AttributedString {
-        var home = AttributedString("Home")
+        var home = AttributedString(localized: "Home")
         home.link = URL(string: "rateradar://home")
         home.foregroundColor = RR.inkMute
-        var glossary = AttributedString("Glossary")
+        var glossary = AttributedString(localized: "Glossary")
         glossary.link = URL(string: "rateradar://glossary")
         glossary.foregroundColor = RR.inkMute
         var name = AttributedString(t.term)
@@ -137,18 +137,7 @@ struct GlossaryTermView: View {
     }
 
     private static var seeItInActionText: AttributedString {
-        var s = AttributedString("See it in action on the ")
-        var tracker = AttributedString("decision calendar")
-        tracker.link = URL(string: "rateradar://home")
-        tracker.foregroundColor = RR.cut
-        s += tracker
-        s += AttributedString(" or read the ")
-        var methodology = AttributedString("full methodology")
-        methodology.link = URL(string: "rateradar://methodology")
-        methodology.foregroundColor = RR.cut
-        s += methodology
-        s += AttributedString(".")
-        return s
+        .article("See it in action on the [decision calendar](rateradar://home) or read the [full methodology](rateradar://methodology).")
     }
 }
 

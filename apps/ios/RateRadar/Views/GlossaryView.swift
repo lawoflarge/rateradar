@@ -29,7 +29,7 @@ struct GlossaryView: View {
             .tracking(-0.5)
             .foregroundStyle(RR.ink)
 
-        Text("Plain-English definitions for the terms you'll see on RateRadar. No Bloomberg terminal required.")
+        Text("A plain-language guide to the terms you’ll see on RateRadar.")
             .font(.rrSans(18))
             .lineSpacing(8) // leading-relaxed
             .foregroundStyle(RR.inkSoft)

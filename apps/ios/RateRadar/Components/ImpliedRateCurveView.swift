@@ -10,7 +10,7 @@ struct ImpliedRateCurveView: View {
     let snapshots: [MeetingProbabilities]
     let startingRate: Double
     let bankLabel: String
-    var anchorLabel: String = "Start"
+    var anchorLabel: String = String(localized: "Start")
 
     var body: some View {
         // Web: `if (snapshots.length === 0) return null;`
@@ -68,6 +68,8 @@ struct ImpliedRateCurveView: View {
                     x: .value("Meeting", index),
                     y: .value("Rate", point.rate)
                 )
+                .accessibilityLabel(Text(point.fullLabel))
+                .accessibilityValue(Text(RateDisplay.percent(point.rate, digits: 2)))
                 .symbolSize(CGSize(width: 6, height: 6))
                 .foregroundStyle(RR.cut)
             }
@@ -107,7 +109,7 @@ struct ImpliedRateCurveView: View {
                     .foregroundStyle(RR.rule.opacity(0.25))
                 AxisValueLabel {
                     if let rate = value.as(Double.self) {
-                        Text(String(format: "%.2f%%", rate))
+                        Text(RateDisplay.percent(rate, digits: 2))
                             .font(.rrMono(11))
                             .foregroundStyle(RR.rule.opacity(0.55))
                     }

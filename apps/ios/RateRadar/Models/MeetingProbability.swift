@@ -6,15 +6,15 @@ enum BankCode: String, Codable, Hashable, CaseIterable {
 
     var displayName: String {
         switch self {
-        case .fed: return "Federal Reserve"
-        case .ecb: return "European Central Bank"
+        case .fed: return String(localized: "Federal Reserve")
+        case .ecb: return String(localized: "European Central Bank")
         }
     }
 
     var shortName: String {
         switch self {
-        case .fed: return "Fed"
-        case .ecb: return "ECB"
+        case .fed: return String(localized: "Fed")
+        case .ecb: return String(localized: "ECB")
         }
     }
 }

@@ -185,8 +185,8 @@ struct MeetingDetailView: View {
     private func question(_ snapshot: MeetingProbabilities) -> String {
         let shortDate = RateMath.shortDateYear(snapshot.meeting.meetingDate)
         return snapshot.meeting.bankCode == .fed
-            ? "Will the Fed cut rates on \(shortDate)?"
-            : "What will the ECB decide on \(shortDate)?"
+            ? String(localized: "Will the Fed cut rates on \(shortDate)?")
+            : String(localized: "What will the ECB decide on \(shortDate)?")
     }
 
     // MARK: - Key facts (web: grid gap-8 border-y border-ink/15 py-8 sm:grid-cols-3
@@ -196,7 +196,7 @@ struct MeetingDetailView: View {
         VStack(alignment: .leading, spacing: 32) { // gap-8
             VStack(alignment: .leading, spacing: 0) {
                 SectionLabel("Most likely")
-                Text(top.label == "Hold" ? "Hold rates" : "Move \(top.label)")
+                Text(top.label == "Hold" ? "Hold rates" : "Move \(RateDisplay.outcome(top.label))")
                     .font(.rrSerif(24, weight: .medium))
                     .foregroundStyle(RR.ink)
                     .padding(.top, 8) // mt-2
@@ -204,7 +204,7 @@ struct MeetingDetailView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 SectionLabel("Probability")
-                Text(String(format: "%.1f%%", top.probability * 100))
+                Text(RateDisplay.percent(top.probability * 100, digits: 1))
                     .font(.rrMono(24, weight: .medium))
                     .foregroundStyle(RR.ink)
                     .padding(.top, 8) // mt-2
@@ -243,15 +243,7 @@ struct MeetingDetailView: View {
     }
 
     private var footerText: AttributedString {
-        var text = AttributedString(
-            "Estimates can change when new closing prices arrive. See "
-        )
-        var link = AttributedString("methodology")
-        link.link = URL(string: "rateradar://methodology")
-        link.foregroundColor = RR.cut
-        text += link
-        text += AttributedString(" for the full calculation. Not financial advice.")
-        return text
+        .article("Estimates can change when new closing prices arrive. See [methodology](rateradar://methodology) for the full calculation. Not financial advice.")
     }
 
     // MARK: - Loading (native-only interim while the store fetches)
