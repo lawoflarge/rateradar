@@ -64,7 +64,7 @@ enum RateMath {
     static func curvePoints(
         _ snapshots: [MeetingProbabilities],
         startingRate: Double,
-        anchorLabel: String = "Now"
+        anchorLabel: String = String(localized: "Now")
     ) -> [CurvePoint] {
         var points = [CurvePoint(label: anchorLabel, fullLabel: anchorLabel, rate: startingRate)]
         for s in snapshots {
@@ -100,7 +100,7 @@ enum RateMath {
         return ConditionalScenario(
             startingRate: outcome.postMeetingRate,
             after: after,
-            anchorLabel: "\(shortDate(snapshots[idx].meeting.meetingDate)): \(outcome.label)"
+            anchorLabel: String(localized: "\(shortDate(snapshots[idx].meeting.meetingDate)): \(RateDisplay.outcome(outcome.label))")
         )
     }
 
@@ -195,17 +195,27 @@ enum RateMath {
         return f
     }
 
-    private static let shortF = formatter("MMM d")
-    private static let shortYearF = formatter("MMM d, yyyy")
-    private static let weekdayShortF = formatter("EEE, MMM d")
-    private static let longF = formatter("EEEE, MMMM d, yyyy")
-    private static let mediumF = formatter("MMMM d, yyyy")
+    // Only calendar labels follow the app language. Wire dates, clocks and CSV
+    // timestamps keep their fixed Gregorian, POSIX and time zone conventions.
+    private static func displayFormatter(_ template: String) -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = RateDisplay.locale
+        f.calendar = berlin
+        f.timeZone = berlin.timeZone
+        f.setLocalizedDateFormatFromTemplate(template)
+        return f
+    }
+
+    private static let shortF = displayFormatter("MMMd")
+    private static let shortYearF = displayFormatter("yMMMd")
+    private static let weekdayShortF = displayFormatter("EMMMd")
+    private static let longF = displayFormatter("yMMMMEEEEd")
+    private static let mediumF = displayFormatter("yMMMMd")
     private static let isoDayF = formatter("yyyy-MM-dd")
 
     private static let newYorkDayF = formatter("yyyy-MM-dd", calendar: newYork)
     private static let exportF = formatter("yyyy-MM-dd'T'HH:mm:ss.SSSXXXXX")
     private static let timeF = formatter("HH:mm")
-    private static let stampF = formatter("MMM d, yyyy · HH:mm")
 
     static func parseISODay(_ iso: String) -> Date? {
         guard let day = isoDayF.date(from: iso), isoDayF.string(from: day) == iso else { return nil }
@@ -234,12 +244,16 @@ enum RateMath {
     static func berlinISOTime(_ date: Date) -> String { exportF.string(from: date) }
     static func berlinTime(_ date: Date) -> String { timeF.string(from: date) }
     static func berlinDay(_ date: Date) -> String { isoDayF.string(from: date) }
-    static func berlinTimestamp(_ date: Date) -> String { stampF.string(from: date) + " Berlin" }
+    static func berlinTimestamp(_ date: Date) -> String {
+        String(localized: "\(shortYearF.string(from: date)) · \(berlinTime(date)) Berlin")
+    }
 
     static func daysUntil(_ day: String, now: Date) -> Int? {
         guard let target = parseISODay(day) else { return nil }
         return berlin.dateComponents([.day], from: berlin.startOfDay(for: now), to: target).day
     }
+
+    static func shortDate(_ date: Date) -> String { shortF.string(from: date) }
 
     /// "Jun 17"
     static func shortDate(_ isoDay: String) -> String {

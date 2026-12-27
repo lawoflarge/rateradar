@@ -65,7 +65,7 @@ struct AlertsView: View {
 
                 toggleRow(
                     title: "Fed shift alerts",
-                    subtitle: "When the leading outcome flips or moves past your threshold since you last checked.",
+                    subtitle: "When the most likely outcome changes or its probability moves by at least your threshold.",
                     isOn: $prefs.rateShiftEnabled
                 )
                 .padding(.top, 32)
@@ -101,7 +101,7 @@ struct AlertsView: View {
 
     // MARK: - Rows
 
-    private func toggleRow(title: String, subtitle: String, isOn: Binding<Bool>) -> some View {
+    private func toggleRow(title: LocalizedStringKey, subtitle: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)

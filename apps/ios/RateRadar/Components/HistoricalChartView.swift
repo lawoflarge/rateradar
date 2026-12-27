@@ -66,7 +66,7 @@ struct HistoricalChartView: View {
 
     // MARK: - Loading / empty cards (web: h-40 rounded-lg border bg-cream-soft)
 
-    private func stateCard(text: String, dashed: Bool) -> some View {
+    private func stateCard(text: LocalizedStringKey, dashed: Bool) -> some View {
         Text(text)
             .font(.rrSans(14))
             .foregroundStyle(RR.inkMute)
@@ -106,14 +106,13 @@ struct HistoricalChartView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 8) {
+        FittingRow(spacing: 8) {
             Text("Probability history · last \(windowDays) days")
                 .font(.rrSans(12))
                 .textCase(.uppercase)
                 .tracking(0.4)
                 .foregroundStyle(RR.inkMute)
-
-            Spacer(minLength: 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
             WrappingHStack(spacing: 8, lineSpacing: 8) {
                 ForEach(populatedSeries) { s in
@@ -122,7 +121,7 @@ struct HistoricalChartView: View {
                             .fill(RR.outcomeColor(deltaBps: s.deltaBps))
                             .frame(width: 8, height: 8)
                             .accessibilityHidden(true)
-                        Text(s.label)
+                        Text(RateDisplay.outcome(s.label))
                             .font(.rrMono(12))
                             .foregroundStyle(RR.inkMute)
                     }
@@ -144,6 +143,8 @@ struct HistoricalChartView: View {
                     .foregroundStyle(RR.outcomeColor(deltaBps: point.deltaBps))
                     .interpolationMethod(.monotone)
                     .lineStyle(StrokeStyle(lineWidth: 2))
+                    .accessibilityLabel(Text("\(RateDisplay.outcome(point.label)) · \(RateMath.shortDateYear(point.dayKey))"))
+                    .accessibilityValue(Text(RateDisplay.percent(point.value, digits: 1)))
                 }
             }
         }
@@ -156,7 +157,7 @@ struct HistoricalChartView: View {
                     .foregroundStyle(RR.rule.opacity(0.25))
                 AxisValueLabel {
                     if let date = value.as(Date.self) {
-                        Text(Self.tickDateFormatter.string(from: date))
+                        Text(RateMath.shortDate(date))
                             .font(.rrMono(11))
                             .foregroundStyle(RR.ink.opacity(0.55))
                     }
@@ -171,7 +172,7 @@ struct HistoricalChartView: View {
                     .foregroundStyle(RR.rule.opacity(0.25))
                 AxisValueLabel {
                     if let v = value.as(Int.self) {
-                        Text("\(v)%")
+                        Text(RateDisplay.percent(Double(v), digits: 0))
                             .font(.rrMono(11))
                             .foregroundStyle(RR.ink.opacity(0.55))
                     }
@@ -179,15 +180,6 @@ struct HistoricalChartView: View {
             }
         }
     }
-
-    /// "Jun 17" — en-US short date like the web's formatDateLabel.
-    private static let tickDateFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
-        f.timeZone = RateMath.berlin.timeZone
-        f.dateFormat = "MMM d"
-        return f
-    }()
 }
 
 #Preview {

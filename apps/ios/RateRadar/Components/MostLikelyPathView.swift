@@ -8,7 +8,7 @@ struct MostLikelyPathView: View {
     @Environment(Router.self) private var router
 
     let snapshots: [MeetingProbabilities]
-    var label: String = "Most-likely path"
+    var label: LocalizedStringKey = "Most-likely path"
     var maxMeetings: Int = 8
 
     var body: some View {
@@ -27,7 +27,7 @@ struct MostLikelyPathView: View {
 
         // rounded-none border border-ink/15 bg-cream-soft p-6
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
+            FittingRow(alignment: .firstTextBaseline, spacing: 16) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(label)
                         .font(.rrSans(12))
@@ -40,8 +40,7 @@ struct MostLikelyPathView: View {
                         .foregroundStyle(RR.inkMute)
                         .padding(.top, 4)
                 }
-
-                Spacer(minLength: 16)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("Cumulative pricing")
@@ -50,7 +49,7 @@ struct MostLikelyPathView: View {
                         .tracking(0.4)
                         .foregroundStyle(RR.inkMute)
 
-                    Text("\(finalCumulative >= 0 ? "+" : "")\(RateMath.pct0(finalCumulative)) bps by \(finalDate)")
+                    Text("\(RateDisplay.signedBps(finalCumulative)) bps by \(finalDate)")
                         .font(.rrMono(18, weight: .semibold))
                         .foregroundStyle(RR.cut)
                         .padding(.top, 4)
@@ -82,7 +81,7 @@ struct MostLikelyPathView: View {
         .overlay(Rectangle().stroke(RR.ink.opacity(0.15), lineWidth: 1))
     }
 
-    /// One 104pt chip: outcomeColor() — strong (p ≥ 0.5) tone border + tone
+    /// One chip, at least 104pt wide: outcomeColor() — strong (p ≥ 0.5) tone border + tone
     /// text; otherwise faded border ink/25 + tone text at 70%.
     @ViewBuilder
     private func chip(for entry: RateMath.PathEntry) -> some View {
@@ -96,7 +95,7 @@ struct MostLikelyPathView: View {
                 router.navigate(.meeting(entry.snapshot.meeting.id))
             } label: {
                 VStack(spacing: 0) {
-                    Text(entry.snapshot.meeting.bankCode.rawValue)
+                    Text(entry.snapshot.meeting.bankCode.shortName)
                         .font(.rrSans(10))
                         .textCase(.uppercase)
                         .tracking(0.4)
@@ -107,17 +106,17 @@ struct MostLikelyPathView: View {
                         .foregroundStyle(RR.ink)
                         .padding(.top, 2)
 
-                    Text(top.label)
+                    Text(RateDisplay.outcome(top.label))
                         .font(.rrMono(14, weight: .semibold))
                         .foregroundStyle(toneText)
                         .padding(.top, 8)
 
-                    Text("\(RateMath.pct0(top.probability * 100))%")
+                    Text(RateDisplay.probability(top.probability))
                         .font(.rrMono(11))
                         .foregroundStyle(RR.inkMute)
                         .padding(.top, 2)
 
-                    Text("Σ \(entry.cumulative >= 0 ? "+" : "")\(RateMath.pct0(entry.cumulative))bp")
+                    Text("Σ \(RateDisplay.signedBps(entry.cumulative))bp")
                         .font(.rrMono(10))
                         .foregroundStyle(RR.inkMute)
                         .padding(.top, 8)
@@ -125,7 +124,7 @@ struct MostLikelyPathView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 12)
-                .frame(width: 104)
+                .frame(minWidth: 104)
                 .background(RR.creamSoft)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(

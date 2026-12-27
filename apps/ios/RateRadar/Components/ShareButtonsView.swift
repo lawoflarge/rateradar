@@ -25,11 +25,12 @@ struct ShareButtonsView: View {
     /// Title as built by apps/web/src/app/meeting/[id]/page.tsx:
     /// "{BANK} {MMM d, yyyy} · {NN}% {hold|move {label}}" (web includes the year).
     private var title: String {
-        let base = "\(bank.rawValue) \(RateMath.shortDateYear(meetingDate))"
+        let base = "\(bank.shortName.uppercased()) \(RateMath.shortDateYear(meetingDate))"
         guard let top = store.meeting(id: meetingId)?.topOutcome else { return base }
-        let pct = Int((top.probability * 100).rounded())
-        let action = top.label == "Hold" ? "hold" : "move \(top.label)"
-        return "\(base) · \(pct)% \(action)"
+        let pct = RateDisplay.probability(top.probability)
+        return top.label == "Hold"
+            ? String(localized: "\(base) · \(pct) hold")
+            : String(localized: "\(base) · \(pct) move \(RateDisplay.outcome(top.label))")
     }
 
     var body: some View {
@@ -61,7 +62,7 @@ struct ShareButtonsView: View {
         .overlay(Rectangle().strokeBorder(RR.ink.opacity(0.15), lineWidth: 1))
     }
 
-    private func pill(_ label: String) -> some View {
+    private func pill(_ label: LocalizedStringKey) -> some View {
         Text(label)
             .font(.rrSans(14))
             .foregroundStyle(RR.ink)

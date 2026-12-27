@@ -1,0 +1,47 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSUserTrackingUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This identifier is used to show more relevant ads and to detect ad fraud."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Kennung dient dazu, dir passendere Werbung zu zeigen und Werbebetrug zu erkennen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este identificador se utiliza para mostrarte anuncios más relevantes y detectar el fraude publicitario."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet identifiant sert à vous proposer des annonces plus pertinentes et à détecter la fraude publicitaire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo identificativo serve a mostrarti annunci più pertinenti e a rilevare le frodi pubblicitarie."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze identificatiecode wordt gebruikt om relevantere advertenties te tonen en advertentiefraude te herkennen."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -46,20 +46,20 @@ final class AlertEngineTests: XCTestCase {
             currentTopLabel: "Hold", currentTopProbability: 0.74, meetingId: "m1"
         )
         XCTAssertNotNil(alert)
-        XCTAssertTrue(alert!.body.contains("74%"))
+        XCTAssertTrue(alert!.body.contains(RateDisplay.probability(0.74)))
         XCTAssertTrue(alert!.body.contains("+14"))
-        XCTAssertFalse(alert!.title.contains("flipped"))
+        XCTAssertEqual(alert!.title, String(localized: "\(BankCode.fed.shortName) odds moved sharply"))
     }
 
     func testFlipAlwaysAlertsEvenIfSmallMove() {
         let alert = AlertEngine.detectShift(
-            bankShort: "ECB", previous: snap("Hold", 0.50),
+            bankShort: BankCode.ecb.shortName, previous: snap("Hold", 0.50),
             currentTopLabel: "Cut 25 bps", currentTopProbability: 0.51, meetingId: "m1"
         )
         XCTAssertNotNil(alert)
-        XCTAssertTrue(alert!.title.contains("flipped"))
+        XCTAssertEqual(alert!.title, String(localized: "\(BankCode.ecb.shortName) odds flipped"))
         XCTAssertTrue(alert!.body.contains("Cut 25 bps"))
-        XCTAssertTrue(alert!.body.contains("51%"))
+        XCTAssertTrue(alert!.body.contains(RateDisplay.probability(0.51)))
     }
 
     func testThresholdIsConfigurable() {
@@ -93,8 +93,9 @@ final class AlertEngineTests: XCTestCase {
         let meeting = try XCTUnwrap(DecisionCalendar.meeting(id: "FED-2027-03-17"))
         let now = try XCTUnwrap(RateMath.parseISODay("2027-03-16"))
         let c = try XCTUnwrap(AlertEngine.reminderContent(meeting: meeting, kind: .dayBefore))
-        XCTAssertEqual(c.title, "Fed decides tomorrow")
-        XCTAssertTrue(c.body.contains("19:00 Berlin"))
+        XCTAssertEqual(c.title, String(localized: "\(BankCode.fed.shortName) decides tomorrow"))
+        XCTAssertTrue(c.body.contains("19:00"))
+        XCTAssertTrue(c.body.contains(RateMath.berlinTimestamp(try XCTUnwrap(meeting.release))))
         XCTAssertFalse(c.body.contains("%"))
         let fire = try XCTUnwrap(AlertEngine.reminderComponents(for: meeting, kind: .dayBefore, now: now))
         XCTAssertEqual(fire.timeZone?.identifier, "Europe/Berlin")
@@ -106,8 +107,9 @@ final class AlertEngineTests: XCTestCase {
     func testECBReminderUsesBerlinDuringSummer() throws {
         let meeting = try XCTUnwrap(DecisionCalendar.meeting(id: "ECB-2027-06-10"))
         let c = try XCTUnwrap(AlertEngine.reminderContent(meeting: meeting, kind: .meetingDay))
-        XCTAssertEqual(c.title, "ECB decides today")
-        XCTAssertTrue(c.body.contains("14:15 Berlin"))
+        XCTAssertEqual(c.title, String(localized: "\(BankCode.ecb.shortName) decides today"))
+        XCTAssertTrue(c.body.contains("14:15"))
+        XCTAssertTrue(c.body.contains(RateMath.berlinTimestamp(try XCTUnwrap(meeting.release))))
         XCTAssertFalse(c.body.contains("%"))
         let now = try XCTUnwrap(RateMath.parseISODay("2027-06-09"))
         let fire = try XCTUnwrap(AlertEngine.reminderComponents(for: meeting, kind: .meetingDay, now: now))

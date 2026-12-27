@@ -76,14 +76,14 @@ enum AlertEngine {
         if flipped {
             return ShiftAlert(
                 meetingId: meetingId,
-                title: "\(bankShort) odds flipped",
-                body: "\(currentTopLabel) is now the most likely call at \(nowPct)%. Tap to see the shift."
+                title: String(localized: "\(bankShort) odds flipped"),
+                body: String(localized: "\(RateDisplay.outcome(currentTopLabel)) is now the most likely call at \(nowPct)%. Tap to see the shift.")
             )
         }
         return ShiftAlert(
             meetingId: meetingId,
-            title: "\(bankShort) odds moved sharply",
-            body: "\(currentTopLabel) odds are \(nowPct)% (\(signedPP(deltaPP)) pts). Tap to see the shift."
+            title: String(localized: "\(bankShort) odds moved sharply"),
+            body: String(localized: "\(RateDisplay.outcome(currentTopLabel)) odds are \(nowPct)% (\(signedPP(deltaPP)) pts). Tap to see the shift.")
         )
     }
 
@@ -94,11 +94,11 @@ enum AlertEngine {
     // Reminders are scheduled weeks in advance. Never embed a market snapshot.
     static func reminderContent(meeting: Meeting, kind: ReminderKind) -> (title: String, body: String)? {
         guard let release = meeting.release else { return nil }
-        let day = kind == .dayBefore ? "tomorrow" : "today"
-        return (
-            "\(meeting.bankCode.shortName) decides \(day)",
-            "Scheduled decision · \(RateMath.berlinTimestamp(release))"
-        )
+        let bank = meeting.bankCode.shortName
+        let title = kind == .dayBefore
+            ? String(localized: "\(bank) decides tomorrow")
+            : String(localized: "\(bank) decides today")
+        return (title, String(localized: "Scheduled decision · \(RateMath.berlinTimestamp(release))"))
     }
 
     static func reminderComponents(for meeting: Meeting, kind: ReminderKind, now: Date) -> DateComponents? {

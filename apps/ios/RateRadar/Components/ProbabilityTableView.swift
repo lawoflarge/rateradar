@@ -54,25 +54,24 @@ struct ProbabilityTableView: View {
     // MARK: Header
 
     private var meetingLabel: String {
-        snapshot.meeting.bankCode == .fed ? "FOMC meeting" : "ECB Governing Council"
+        snapshot.meeting.bankCode == .fed ? String(localized: "FOMC meeting") : String(localized: "ECB Governing Council")
     }
 
     private var header: some View {
         // flex items-baseline justify-between gap-4
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+        FittingRow(alignment: .firstTextBaseline, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(RateMath.longDate(snapshot.meeting.meetingDate))
                     .font(.rrSans(18, weight: .semibold))
                     .foregroundStyle(RR.ink)
-                Text("\(meetingLabel) · \(snapshot.meeting.bankCode.rawValue)")
+                Text("\(meetingLabel) · \(snapshot.meeting.bankCode.shortName.uppercased())")
                     .font(.rrSans(14))
                     .foregroundStyle(RR.inkMute)
             }
-
-            Spacer(minLength: 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             // flex items-start gap-3
-            HStack(alignment: .top, spacing: 12) {
+            FittingRow(alignment: .top) {
                 if let top = snapshot.topOutcome {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text("Most likely")
@@ -80,7 +79,7 @@ struct ProbabilityTableView: View {
                             .textCase(.uppercase)
                             .tracking(0.4)
                             .foregroundStyle(RR.inkMute)
-                        Text("\(top.label) · \(RateMath.pct0(top.probability * 100))%")
+                        Text("\(RateDisplay.outcome(top.label)) · \(RateDisplay.probability(top.probability))")
                             .font(.rrMono(18, weight: .semibold))
                             .foregroundStyle(Tone(label: top.label).color)
                     }
@@ -122,7 +121,7 @@ struct ProbabilityTableView: View {
     }
 
     private var exportShareLink: some View {
-        ShareLink(item: csvText, subject: Text("\(fileStem).csv")) {
+        ShareLink(item: csvText, subject: Text(verbatim: "\(fileStem).csv")) {
             HStack(spacing: 6) {
                 Text("↓")
                 Text("Export")
@@ -144,33 +143,33 @@ struct ProbabilityTableView: View {
     // MARK: Table
 
     private var movedHeader: String {
-        guard let movements else { return "Moved" }
+        guard let movements else { return String(localized: "Moved") }
         let windows = Set(movements.byLabel.values.map(\.windowDays))
-        guard windows.count == 1, let days = windows.first, days > 0 else { return "Moved" }
-        return "Moved · last \(days)d"
+        guard windows.count == 1, let days = windows.first, days > 0 else { return String(localized: "Moved") }
+        return String(localized: "Moved · last \(days)d")
     }
 
     private var table: some View {
         Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
-                headCell("Outcome")
-                headCell("Probability", trailing: true)
+                headCell(String(localized: "Outcome"))
+                headCell(String(localized: "Probability"), trailing: true)
                 headCell(movedHeader, trailing: true)
-                headCell("Post-meeting rate", trailing: true)
+                headCell(String(localized: "Post-meeting rate"), trailing: true)
                 Color.clear
                     .gridCellUnsizedAxes([.horizontal, .vertical])
             }
 
             ForEach(Array(snapshot.outcomes.enumerated()), id: \.element.id) { index, outcome in
                 GridRow {
-                    Text(outcome.label)
+                    Text(RateDisplay.outcome(outcome.label))
                         .font(.rrMono(12, weight: .medium))
                         .foregroundStyle(Tone(label: outcome.label).color)
                         .fixedSize()
                         .padding(.horizontal, 8)
                         .padding(.vertical, 12)
 
-                    Text(String(format: "%.1f%%", outcome.probability * 100))
+                    Text(RateDisplay.percent(outcome.probability * 100, digits: 1))
                         .font(.rrMono(14, weight: .medium))
                         .foregroundStyle(RR.ink)
                         .fixedSize()
@@ -179,7 +178,7 @@ struct ProbabilityTableView: View {
 
                     movedCell(for: outcome)
 
-                    Text(String(format: "%.3f%%", outcome.postMeetingRate))
+                    Text(RateDisplay.percent(outcome.postMeetingRate, digits: 3))
                         .font(.rrMono(14))
                         .foregroundStyle(RR.inkMute)
                         .fixedSize()
@@ -287,15 +286,18 @@ struct MovementChip: View {
                 }
                 .font(.rrMono(11))
                 .foregroundStyle(RR.inkMute)
-                .accessibilityLabel("No change since the previous snapshot")
+                .accessibilityLabel("No change over the comparison period")
             } else {
+                let change = RateDisplay.decimal(String(delta.label.dropLast("pp".count)))
                 HStack(spacing: 4) {
                     Text(delta.sign == .up ? "▲" : "▼")
-                    Text(delta.label)
+                    Text("\(change)pp")
                 }
                 .font(.rrMono(11))
                 .foregroundStyle(delta.sign == .up ? RR.hold : RR.cut)
-                .accessibilityLabel("Moved \(delta.label) over \(windowDays)d")
+                .accessibilityLabel(windowDays == 1
+                    ? Text("Moved \(change) percentage points over one day")
+                    : Text("Moved \(change) percentage points over \(windowDays) days"))
             }
         } else {
             Text("—")

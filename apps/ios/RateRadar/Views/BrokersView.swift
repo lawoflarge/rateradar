@@ -1,48 +1,44 @@
 import SwiftUI
 
-/// 1:1 port of apps/web/src/app/brokers/page.tsx (mobile rendering).
-/// Static affiliate-brokers page: serif H1, amber partnership notice band,
-/// four broker articles, affiliate disclaimer footer.
+/// Broker information only. No account-opening or affiliate links.
 struct BrokersView: View {
 
     private struct Broker {
         let slug: String
         let name: String
-        let tagline: String
+        let tagline: LocalizedStringKey
         let markets: [String]
-        let notes: String
+        let notes: LocalizedStringKey
     }
 
-    // Placeholders — real affiliate URLs + creatives to be wired once partner
-    // programs are approved (mirrors the BROKERS constant in the web source).
     private static let brokers: [Broker] = [
         Broker(
             slug: "interactive-brokers",
             name: "Interactive Brokers",
-            tagline: "Global pro-grade access to Fed Funds Futures, Treasuries, and OIS.",
-            markets: ["US", "EU", "UK", "Global"],
-            notes: "Best for active traders; low commissions, deep instrument coverage."
+            tagline: "Markets include Fed Funds futures and US Treasury securities.",
+            markets: [String(localized: "US"), String(localized: "EU"), String(localized: "UK"), String(localized: "Global")],
+            notes: "Futures may require trading permissions and margin."
         ),
         Broker(
             slug: "trading212",
             name: "Trading 212",
-            tagline: "Commission-free equity + ETF investing for retail Europe.",
-            markets: ["EU", "UK"],
-            notes: "Good for macro-themed ETFs (TLT equivalents). No futures."
+            tagline: "Stocks and exchange-traded funds (ETFs).",
+            markets: [String(localized: "EU"), String(localized: "UK")],
+            notes: "Bond ETFs can lose value when interest rates rise."
         ),
         Broker(
             slug: "etoro",
             name: "eToro",
-            tagline: "Social trading with CFD access to rate-sensitive pairs.",
-            markets: ["EU", "UK", "Global"],
-            notes: "CFDs only. Good for EUR/USD moves around ECB/Fed decisions."
+            tagline: "Social trading and contracts for difference (CFDs) on currency pairs.",
+            markets: [String(localized: "EU"), String(localized: "UK"), String(localized: "Global")],
+            notes: "Leverage magnifies both gains and losses."
         ),
         Broker(
             slug: "plus500",
             name: "Plus500",
-            tagline: "CFD trading on bond futures and currency pairs.",
-            markets: ["EU", "UK", "Global"],
-            notes: "CFDs; high-risk. Check regional availability."
+            tagline: "CFDs on bond futures and currency pairs.",
+            markets: [String(localized: "EU"), String(localized: "UK"), String(localized: "Global")],
+            notes: "CFDs are high-risk products. Availability varies by region."
         ),
     ]
 
@@ -73,12 +69,12 @@ struct BrokersView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Trade what you see")
+            Text("Broker directory")
                 .font(.rrSerif(48, weight: .medium))
                 .tracking(-0.5)
                 .foregroundStyle(RR.ink)
 
-            Text("RateRadar is free because of transparent broker partnerships. These are reputable, regulated brokers where you can act on the rate-expectation shifts this site surfaces.")
+            Text("These examples show how interest rates can affect different products. Services, fees and eligibility vary by country.")
                 .font(.rrSans(18))
                 .lineSpacing(7) // leading-relaxed
                 .foregroundStyle(RR.inkSoft)
@@ -87,29 +83,24 @@ struct BrokersView: View {
         .padding(.bottom, 40)
     }
 
-    // MARK: - Partnership notice band (border-y cut/40, bg cut/10)
+    // MARK: - Risk notice band (border-y cut/40, bg cut/10)
 
     private var noticeBand: some View {
-        (
-            Text("Partnership status:")
-                .font(.rrSans(14, weight: .semibold))
-                .foregroundStyle(RR.ink)
-            + Text(" approvals in progress. Links below are placeholders until affiliate IDs are live. This is not financial advice; trade at your own risk and verify regulation in your region.")
-                .font(.rrSans(14))
-                .foregroundStyle(RR.inkSoft)
-        )
-        .lineSpacing(3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 16)
-        .background(RR.cut.opacity(0.10))
-        .overlay(alignment: .top) {
-            Rectangle().fill(RR.cut.opacity(0.4)).frame(height: 1)
-        }
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(RR.cut.opacity(0.4)).frame(height: 1)
-        }
-        .padding(.bottom, 40)
+        Text("**Trading involves risk.** Check the broker’s authorization in your country and read its risk disclosures before investing.")
+            .font(.rrSans(14))
+            .foregroundStyle(RR.inkSoft)
+            .lineSpacing(3)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .background(RR.cut.opacity(0.10))
+            .overlay(alignment: .top) {
+                Rectangle().fill(RR.cut.opacity(0.4)).frame(height: 1)
+            }
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(RR.cut.opacity(0.4)).frame(height: 1)
+            }
+            .padding(.bottom, 40)
     }
 
     // MARK: - Broker article (py-8)
@@ -140,11 +131,6 @@ struct BrokersView: View {
                 .foregroundStyle(RR.inkMute)
                 .padding(.top, 8)
 
-            Text("Link coming soon →")
-                .font(.rrSans(16))
-                .foregroundStyle(RR.cut)
-                .padding(.top, 16)
-
             if !isLast {
                 RRRule(tone: .soft)
                     .padding(.top, 32)
@@ -160,7 +146,7 @@ struct BrokersView: View {
     }
 
     private func marketChips(_ markets: [String]) -> some View {
-        HStack(spacing: 4) {
+        WrappingHStack(spacing: 4) {
             ForEach(markets, id: \.self) { market in
                 Text(market)
                     .font(.rrMono(10))
@@ -176,10 +162,10 @@ struct BrokersView: View {
         }
     }
 
-    // MARK: - Affiliate disclaimer footer (mt-10 pt-8)
+    // MARK: - Disclaimer footer (mt-10 pt-8)
 
     private var footer: some View {
-        Text("Links on this page will be affiliate links once programs are approved. RateRadar may receive a commission if you sign up, at no cost to you. We only partner with regulated brokers we would use ourselves.")
+        Text("This directory is for information only. RateRadar does not recommend any broker or provide financial advice.")
             .font(.rrSans(14))
             .lineSpacing(3)
             .foregroundStyle(RR.inkMute)
