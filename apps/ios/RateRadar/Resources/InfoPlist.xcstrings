@@ -39,6 +39,252 @@
             "state": "translated",
             "value": "Deze identificatiecode wordt gebruikt om relevantere advertenties te tonen en advertentiefraude te herkennen."
           }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بإذنك، نستخدم هذا المعرّف لتتبع نشاطك عبر تطبيقات ومواقع شركات أخرى لعرض إعلانات أكثر صلة بك واكتشاف الاحتيال الإعلاني."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার অনুমতি নিয়ে এই শনাক্তকারী দিয়ে অন্য কোম্পানির অ্যাপ ও ওয়েবসাইটে ট্র্যাক করা হয়, যাতে আরও প্রাসঙ্গিক বিজ্ঞাপন দেখানো ও বিজ্ঞাপনের জালিয়াতি শনাক্ত করা যায়।"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquest identificador es fa servir per mostrar-te anuncis més rellevants i detectar el frau publicitari."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento identifikátor slouží k zobrazování relevantnějších reklam a odhalování reklamních podvodů."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dette id bruges til at vise mere relevante annoncer og opdage annoncesvindel."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αυτό το αναγνωριστικό χρησιμοποιείται για την προβολή πιο σχετικών διαφημίσεων και τον εντοπισμό διαφημιστικής απάτης."
+          }
+        },
+        "es-MX": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este identificador se usa para mostrarte anuncios más relevantes y detectar fraudes publicitarios."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tätä tunnistetta käytetään osuvampien mainosten näyttämiseen ja mainospetosten havaitsemiseen."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet identifiant sert à vous présenter des annonces plus pertinentes et à détecter la fraude publicitaire."
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી પરવાનગીથી આ ઓળખકર્તાનો ઉપયોગ અન્ય કંપનીઓની ઍપ અને વેબસાઇટ પર ટ્રૅક કરવા માટે થાય છે, જેથી વધુ સંબંધિત જાહેરાતો બતાવી શકાય અને જાહેરાતની છેતરપિંડી શોધી શકાય."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "באישורך, המזהה משמש למעקב אחר הפעילות שלך באפליקציות ובאתרים של חברות אחרות כדי להציג מודעות רלוונטיות יותר ולזהות הונאות פרסום."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी अनुमति से इस पहचानकर्ता का इस्तेमाल दूसरी कंपनियों के ऐप और वेबसाइट पर ट्रैकिंग करके अधिक प्रासंगिक विज्ञापन दिखाने और विज्ञापन धोखाधड़ी का पता लगाने के लिए होता है।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ovaj identifikator služi za prikazivanje relevantnijih oglasa i otkrivanje prijevara povezanih s oglasima."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Az azonosító relevánsabb hirdetések megjelenítésére és a hirdetési csalások felismerésére szolgál."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pengenal ini digunakan untuk menampilkan iklan yang lebih relevan dan mendeteksi penipuan iklan."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この識別子は、より関連性の高い広告の表示と広告詐欺の検出に使用されます。"
+          }
+        },
+        "kn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ನಿಮ್ಮ ಅನುಮತಿಯಿಂದ ಈ ಗುರುತಿಸುವಿಕೆಯನ್ನು ಇತರ ಕಂಪನಿಗಳ ಆ್ಯಪ್ ಮತ್ತು ವೆಬ್‌ಸೈಟ್‌ಗಳಲ್ಲಿ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಬಳಸಲಾಗುತ್ತದೆ. ಹೆಚ್ಚು ಪ್ರಸ್ತುತ ಜಾಹೀರಾತು ತೋರಿಸಲು ಮತ್ತು ಜಾಹೀರಾತು ವಂಚನೆ ಪತ್ತೆಹಚ್ಚಲು ಇದು ನೆರವಾಗುತ್ತದೆ."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 식별자는 관련성이 높은 광고를 표시하고 광고 사기를 감지하는 데 사용됩니다."
+          }
+        },
+        "ml": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "നിങ്ങളുടെ അനുമതിയോടെ ഈ ഐഡന്റിഫയർ മറ്റു കമ്പനികളുടെ ആപ്പുകളിലും വെബ്‌സൈറ്റുകളിലും ട്രാക്കിങ്ങിനായി ഉപയോഗിക്കുന്നു. കൂടുതൽ പ്രസക്തമായ പരസ്യങ്ങൾ കാണിക്കാനും പരസ്യ തട്ടിപ്പ് കണ്ടെത്താനുമാണിത്."
+          }
+        },
+        "mr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तुमच्या परवानगीने हे ओळखचिन्ह इतर कंपन्यांच्या ॲप आणि वेबसाइटवर ट्रॅकिंगसाठी वापरले जाते, जेणेकरून अधिक संबंधित जाहिराती दाखवता येतील आणि जाहिरातींमधील फसवणूक ओळखता येईल."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pengecam ini digunakan untuk memaparkan iklan yang lebih relevan dan mengesan penipuan iklan."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denne identifikatoren brukes til å vise mer relevante annonser og oppdage annonsesvindel."
+          }
+        },
+        "or": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ଆପଣଙ୍କ ଅନୁମତିରେ ଏହି ପରିଚାୟକ ଅନ୍ୟ କମ୍ପାନୀର ଆପ୍ ଓ ୱେବସାଇଟ୍‌ରେ ଟ୍ରାକିଂ ପାଇଁ ବ୍ୟବହାର ହୁଏ। ଏହାର ଉଦ୍ଦେଶ୍ୟ ଅଧିକ ପ୍ରାସଙ୍ଗିକ ବିଜ୍ଞାପନ ଦେଖାଇବା ଓ ବିଜ୍ଞାପନ ଠକେଇ ଚିହ୍ନିବା।"
+          }
+        },
+        "pa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ਤੁਹਾਡੀ ਇਜਾਜ਼ਤ ਨਾਲ ਇਹ ਪਛਾਣਕਰਤਾ ਹੋਰ ਕੰਪਨੀਆਂ ਦੀਆਂ ਐਪਾਂ ਅਤੇ ਵੈੱਬਸਾਈਟਾਂ ’ਤੇ ਟਰੈਕ ਕਰਨ ਲਈ ਵਰਤਿਆ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਵਧੇਰੇ ਢੁੱਕਵੇਂ ਇਸ਼ਤਿਹਾਰ ਦਿਖਾਏ ਜਾ ਸਕਣ ਅਤੇ ਇਸ਼ਤਿਹਾਰਾਂ ਦੀ ਧੋਖਾਧੜੀ ਫੜੀ ਜਾ ਸਕੇ।"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten identyfikator służy do wyświetlania trafniejszych reklam i wykrywania oszustw reklamowych."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este identificador é usado para exibir anúncios mais relevantes e detectar fraudes publicitárias."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este identificador é utilizado para apresentar anúncios mais relevantes e detetar fraudes publicitárias."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acest identificator este folosit pentru a afișa reclame mai relevante și a detecta fraudele publicitare."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот идентификатор используется для показа более актуальной рекламы и выявления рекламного мошенничества."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento identifikátor slúži na zobrazovanie relevantnejších reklám a odhaľovanie reklamných podvodov."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta identifikator se uporablja za prikazovanje ustreznejših oglasov in odkrivanje oglaševalskih prevar."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här identifieraren används för att visa mer relevanta annonser och upptäcka annonsbedrägerier."
+          }
+        },
+        "ta": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "உங்கள் அனுமதியுடன் இந்த அடையாளங்காட்டி பிற நிறுவனங்களின் செயலிகளிலும் இணையதளங்களிலும் கண்காணிக்கப் பயன்படுகிறது. பொருத்தமான விளம்பரங்களைக் காட்டவும் விளம்பர மோசடியைக் கண்டறியவும் இது உதவுகிறது."
+          }
+        },
+        "te": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "మీ అనుమతితో ఈ ఐడెంటిఫయర్‌ను ఇతర కంపెనీల యాప్‌లు, వెబ్‌సైట్‌లలో ట్రాకింగ్‌కు వాడతారు. మీకు మరింత సంబంధిత ప్రకటనలు చూపడం, ప్రకటన మోసాన్ని గుర్తించడం దీని ఉద్దేశం."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ใช้ตัวระบุนี้เพื่อแสดงโฆษณาที่เกี่ยวข้องกับคุณมากขึ้นและตรวจจับการฉ้อโกงโฆษณา"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu tanımlayıcı, daha alakalı reklamlar göstermek ve reklam sahtekârlığını tespit etmek için kullanılır."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей ідентифікатор використовується для показу доречнішої реклами й виявлення шахрайства з рекламою."
+          }
+        },
+        "ur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آپ کی اجازت سے یہ شناختی کوڈ دوسری کمپنیوں کی ایپس اور ویب سائٹس پر آپ کی سرگرمی ٹریک کرنے کے لیے استعمال ہوتا ہے تاکہ زیادہ متعلقہ اشتہارات دکھائیں اور اشتہاری دھوکا دہی کا پتا لگائیں۔"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mã định danh này dùng để hiển thị quảng cáo phù hợp hơn và phát hiện gian lận quảng cáo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经你允许，此标识符用于跟踪你在其他公司 App 和网站上的活动，以展示更相关的广告并识别广告欺诈。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此識別碼用於顯示更符合你需求的廣告及偵測廣告詐欺。"
+          }
         }
       }
     }
