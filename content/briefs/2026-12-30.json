@@ -1,6 +1,6 @@
 {
   "date": "2026-12-30",
-  "generated_at": "2026-12-29T23:08:01.687432+00:00",
+  "generated_at": "2026-12-30T02:34:26.034842+00:00",
   "headline": {
     "meeting_id": "FED-2027-03-17",
     "bank_code": "FED",
@@ -8,8 +8,8 @@
     "outcome_label": "Hold",
     "outcome_delta_bps": 0,
     "prior_probability": 0.29141235351562145,
-    "current_probability": 0.2471509660993263,
-    "delta_pp": -4.426138741629515
+    "current_probability": 0.2028220040457569,
+    "delta_pp": -8.859034946986455
   },
   "top_shifts": [
     {
@@ -19,8 +19,8 @@
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
       "prior_probability": 0.29141235351562145,
-      "current_probability": 0.2471509660993263,
-      "delta_pp": -4.426138741629515
+      "current_probability": 0.2028220040457569,
+      "delta_pp": -8.859034946986455
     },
     {
       "meeting_id": "FED-2027-03-17",
@@ -29,8 +29,8 @@
       "outcome_label": "+25bp",
       "outcome_delta_bps": 25,
       "prior_probability": 0.7085876464843786,
-      "current_probability": 0.7528490339006737,
-      "delta_pp": 4.426138741629515
+      "current_probability": 0.7971779959542431,
+      "delta_pp": 8.859034946986455
     },
     {
       "meeting_id": "FED-2027-04-28",
@@ -39,8 +39,8 @@
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
       "prior_probability": 0.5885925292968786,
-      "current_probability": 0.6328539167131737,
-      "delta_pp": 4.426138741629515
+      "current_probability": 0.6771828787667431,
+      "delta_pp": 8.859034946986455
     }
   ],
   "calendar_context": []

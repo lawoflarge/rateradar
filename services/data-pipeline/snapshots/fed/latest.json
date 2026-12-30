@@ -1,6 +1,6 @@
 {
   "bank_code": "FED",
-  "snapshot_at": "2026-12-29T23:07:22+00:00",
+  "snapshot_at": "2026-12-30T02:33:49+00:00",
   "methodology_version": "1.3.0",
   "estimation_basis": "forward-implied (Fed Funds futures via yfinance)",
   "rows": [
@@ -64,7 +64,7 @@
       "meeting_date": "2027-03-17",
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
-      "probability": 0.2471509660993263,
+      "probability": 0.2028220040457569,
       "post_meeting_rate": 4.349998474121094,
       "source_date": "2026-12-29"
     },
@@ -72,7 +72,7 @@
       "meeting_date": "2027-03-17",
       "outcome_label": "+25bp",
       "outcome_delta_bps": 25,
-      "probability": 0.7528490339006737,
+      "probability": 0.7971779959542431,
       "post_meeting_rate": 4.599998474121094,
       "source_date": "2026-12-29"
     },
@@ -89,7 +89,7 @@
       "outcome_label": "-50bp",
       "outcome_delta_bps": -50,
       "probability": 0.0,
-      "post_meeting_rate": 4.038210732596262,
+      "post_meeting_rate": 4.0492929731096545,
       "source_date": "2026-12-29"
     },
     {
@@ -97,23 +97,23 @@
       "outcome_label": "-25bp",
       "outcome_delta_bps": -25,
       "probability": 0.0,
-      "post_meeting_rate": 4.288210732596262,
+      "post_meeting_rate": 4.2992929731096545,
       "source_date": "2026-12-29"
     },
     {
       "meeting_date": "2027-04-28",
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
-      "probability": 0.6328539167131737,
-      "post_meeting_rate": 4.538210732596262,
+      "probability": 0.6771828787667431,
+      "post_meeting_rate": 4.5492929731096545,
       "source_date": "2026-12-29"
     },
     {
       "meeting_date": "2027-04-28",
       "outcome_label": "+25bp",
       "outcome_delta_bps": 25,
-      "probability": 0.3671460832868263,
-      "post_meeting_rate": 4.788210732596262,
+      "probability": 0.3228171212332569,
+      "post_meeting_rate": 4.7992929731096545,
       "source_date": "2026-12-29"
     },
     {
@@ -121,7 +121,7 @@
       "outcome_label": "+50bp",
       "outcome_delta_bps": 50,
       "probability": 0.0,
-      "post_meeting_rate": 5.038210732596262,
+      "post_meeting_rate": 5.0492929731096545,
       "source_date": "2026-12-29"
     },
     {
@@ -144,7 +144,7 @@
       "meeting_date": "2027-06-09",
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
-      "probability": 0.628557477678573,
+      "probability": 0.6000017438616077,
       "post_meeting_rate": 4.629997253417969,
       "source_date": "2026-12-29"
     },
@@ -152,7 +152,7 @@
       "meeting_date": "2027-06-09",
       "outcome_label": "+25bp",
       "outcome_delta_bps": 25,
-      "probability": 0.37144252232142705,
+      "probability": 0.39999825613839235,
       "post_meeting_rate": 4.879997253417969,
       "source_date": "2026-12-29"
     },
@@ -169,7 +169,7 @@
       "outcome_label": "-50bp",
       "outcome_delta_bps": -50,
       "probability": 0.0,
-      "post_meeting_rate": 4.2228578839983255,
+      "post_meeting_rate": 4.229996817452567,
       "source_date": "2026-12-29"
     },
     {
@@ -177,23 +177,23 @@
       "outcome_label": "-25bp",
       "outcome_delta_bps": -25,
       "probability": 0.0,
-      "post_meeting_rate": 4.4728578839983255,
+      "post_meeting_rate": 4.479996817452567,
       "source_date": "2026-12-29"
     },
     {
       "meeting_date": "2027-07-28",
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
-      "probability": 0.851422991071427,
-      "post_meeting_rate": 4.7228578839983255,
+      "probability": 0.8999982561383923,
+      "post_meeting_rate": 4.729996817452567,
       "source_date": "2026-12-29"
     },
     {
       "meeting_date": "2027-07-28",
       "outcome_label": "+25bp",
       "outcome_delta_bps": 25,
-      "probability": 0.14857700892857295,
-      "post_meeting_rate": 4.9728578839983255,
+      "probability": 0.10000174386160765,
+      "post_meeting_rate": 4.979996817452567,
       "source_date": "2026-12-29"
     },
     {
@@ -201,11 +201,51 @@
       "outcome_label": "+50bp",
       "outcome_delta_bps": 50,
       "probability": 0.0,
-      "post_meeting_rate": 5.2228578839983255,
+      "post_meeting_rate": 5.229996817452567,
       "source_date": "2026-12-29"
     },
     {
       "meeting_date": "2027-09-15",
+      "outcome_label": "-50bp",
+      "outcome_delta_bps": -50,
+      "probability": 0.0,
+      "post_meeting_rate": 4.254997253417969,
+      "source_date": "2026-12-29"
+    },
+    {
+      "meeting_date": "2027-09-15",
+      "outcome_label": "-25bp",
+      "outcome_delta_bps": -25,
+      "probability": 0.0,
+      "post_meeting_rate": 4.504997253417969,
+      "source_date": "2026-12-29"
+    },
+    {
+      "meeting_date": "2027-09-15",
+      "outcome_label": "Hold",
+      "outcome_delta_bps": 0,
+      "probability": 0.97998046875,
+      "post_meeting_rate": 4.754997253417969,
+      "source_date": "2026-12-29"
+    },
+    {
+      "meeting_date": "2027-09-15",
+      "outcome_label": "+25bp",
+      "outcome_delta_bps": 25,
+      "probability": 0.02001953125,
+      "post_meeting_rate": 5.004997253417969,
+      "source_date": "2026-12-29"
+    },
+    {
+      "meeting_date": "2027-09-15",
+      "outcome_label": "+50bp",
+      "outcome_delta_bps": 50,
+      "probability": 0.0,
+      "post_meeting_rate": 5.254997253417969,
+      "source_date": "2026-12-29"
+    },
+    {
+      "meeting_date": "2027-11-17",
       "outcome_label": "-50bp",
       "outcome_delta_bps": -50,
       "probability": 0.0,
@@ -213,51 +253,11 @@
       "source_date": "2026-12-29"
     },
     {
-      "meeting_date": "2027-09-15",
-      "outcome_label": "-25bp",
-      "outcome_delta_bps": -25,
-      "probability": 0.0,
-      "post_meeting_rate": 4.510002136230469,
-      "source_date": "2026-12-29"
-    },
-    {
-      "meeting_date": "2027-09-15",
-      "outcome_label": "Hold",
-      "outcome_delta_bps": 0,
-      "probability": 0.980010986328125,
-      "post_meeting_rate": 4.760002136230469,
-      "source_date": "2026-12-29"
-    },
-    {
-      "meeting_date": "2027-09-15",
-      "outcome_label": "+25bp",
-      "outcome_delta_bps": 25,
-      "probability": 0.019989013671875,
-      "post_meeting_rate": 5.010002136230469,
-      "source_date": "2026-12-29"
-    },
-    {
-      "meeting_date": "2027-09-15",
-      "outcome_label": "+50bp",
-      "outcome_delta_bps": 50,
-      "probability": 0.0,
-      "post_meeting_rate": 5.260002136230469,
-      "source_date": "2026-12-29"
-    },
-    {
-      "meeting_date": "2027-11-17",
-      "outcome_label": "-50bp",
-      "outcome_delta_bps": -50,
-      "probability": 0.0,
-      "post_meeting_rate": 4.2649993896484375,
-      "source_date": "2026-12-29"
-    },
-    {
       "meeting_date": "2027-11-17",
       "outcome_label": "-25bp",
       "outcome_delta_bps": -25,
       "probability": 0.220001220703125,
-      "post_meeting_rate": 4.5149993896484375,
+      "post_meeting_rate": 4.510002136230469,
       "source_date": "2026-12-29"
     },
     {
@@ -265,7 +265,7 @@
       "outcome_label": "Hold",
       "outcome_delta_bps": 0,
       "probability": 0.779998779296875,
-      "post_meeting_rate": 4.7649993896484375,
+      "post_meeting_rate": 4.760002136230469,
       "source_date": "2026-12-29"
     },
     {
@@ -273,7 +273,7 @@
       "outcome_label": "+25bp",
       "outcome_delta_bps": 25,
       "probability": 0.0,
-      "post_meeting_rate": 5.0149993896484375,
+      "post_meeting_rate": 5.010002136230469,
       "source_date": "2026-12-29"
     },
     {
@@ -281,7 +281,7 @@
       "outcome_label": "+50bp",
       "outcome_delta_bps": 50,
       "probability": 0.0,
-      "post_meeting_rate": 5.2649993896484375,
+      "post_meeting_rate": 5.260002136230469,
       "source_date": "2026-12-29"
     }
   ]
