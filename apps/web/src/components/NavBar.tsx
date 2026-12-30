@@ -21,13 +21,13 @@ const LINKS = [
 export function NavBar() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="sticky top-0 z-30 border-b border-ink/15 bg-cream/95 backdrop-blur">
+    <nav aria-label="Main" className="@container sticky top-0 z-30 border-b border-ink/15 bg-cream/95 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link aria-label="RateRadar home" href="/" className="flex min-h-12 items-center gap-2">
+        <Link aria-label="RateRadar home" href="/" className="flex min-h-12 min-w-11 items-center gap-2">
           <BrandMark size="sm" />
-          <span className="text-sm font-semibold tracking-tight text-ink">RateRadar</span>
+          <span className="hidden text-sm font-semibold tracking-tight text-ink @min-[14rem]:inline">RateRadar</span>
         </Link>
-        <div className="hidden items-center gap-5 text-sm text-ink-soft lg:flex">
+        <div className="hidden items-center gap-5 text-sm text-ink-soft @min-[64rem]:flex">
           {LINKS.filter((link) => link.href !== "/").map((link) => (
             <Link key={link.href} href={link.href}
               className="whitespace-nowrap py-3.5 outline-offset-[-2px] hover:text-hold hover:underline">
@@ -35,8 +35,8 @@ export function NavBar() {
             </Link>
           ))}
         </div>
-        <div className="flex items-center gap-4 text-sm lg:hidden">
-          <Link className="py-3 font-medium text-hold underline underline-offset-4" href="/2027-rate-decision-calendar">
+        <div className="flex items-center gap-4 text-sm @min-[64rem]:hidden">
+          <Link className="hidden py-3 font-medium text-hold underline underline-offset-4 @min-[20rem]:block" href="/2027-rate-decision-calendar">
             Calendar
           </Link>
           <details
@@ -53,7 +53,7 @@ export function NavBar() {
               <span aria-hidden="true" className="text-lg group-open:rotate-45">+</span>
             </summary>
             <div className="absolute inset-x-0 top-full max-h-[75dvh] overflow-y-auto border-y border-ink/15 bg-cream shadow-lg">
-              <div className="mx-auto grid max-w-xl grid-cols-2 gap-x-4 px-5 py-3">
+              <div className="mx-auto grid max-w-xl grid-cols-1 gap-x-4 px-5 py-3 [overflow-wrap:anywhere] @min-[22rem]:grid-cols-2">
                 {LINKS.map((link) => (
                   <a key={link.href} href={link.href} className="flex min-h-12 items-center border-b border-ink/10 py-2 hover:underline">
                     {link.label}
