@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
+    <main className="mx-auto max-w-3xl px-6 py-16 [overflow-wrap:anywhere]">
       <header className="mb-10">
-        <h1 className="font-serif text-5xl font-medium tracking-tight text-ink">
+        <h1 className="font-serif text-[clamp(1.5rem,1.25rem+4.5vw,3rem)] leading-tight font-medium tracking-tight text-ink">
           About RateRadar
         </h1>
         <p className="mt-6 text-lg leading-relaxed text-ink-soft">
@@ -22,6 +22,12 @@ export default function AboutPage() {
         <div className="mt-7">
           <AppStoreBadge slug="about-hero" priority />
         </div>
+        <a
+          href="#support"
+          className="mt-4 inline-flex min-h-11 items-center text-hold underline underline-offset-4 hover:text-ink"
+        >
+          Get help with RateRadar
+        </a>
       </header>
 
       <article>
@@ -32,14 +38,14 @@ export default function AboutPage() {
           at two dates. The{" "}
           <Link
             href="/fed-rate-tracker-app"
-            className="text-cut hover:text-ink underline-offset-4 hover:underline"
+            className="text-hold underline underline-offset-4 hover:text-ink"
           >
             native iPhone app
           </Link>{" "}
           is live on the App Store and adds{" "}
           <Link
             href="/rate-cut-alerts"
-            className="text-cut hover:text-ink underline-offset-4 hover:underline"
+            className="text-hold underline underline-offset-4 hover:text-ink"
           >
             meeting reminders and sharp move alerts
           </Link>
@@ -66,6 +72,32 @@ export default function AboutPage() {
           There is no subscription or in-app purchase.
         </p>
 
+        <section id="support" aria-labelledby="support-title" className="mt-12 scroll-mt-24">
+          <h2 id="support-title" className="mb-4 font-serif text-2xl font-medium text-ink">
+            RateRadar support
+          </h2>
+          <p className="my-4 text-lg leading-relaxed text-ink-soft">
+            Missed an alert? Check that RateRadar can send notifications in
+            iPhone Settings. Then open Alerts in RateRadar. You can turn on
+            Meeting reminders and Fed shift alerts separately.
+          </p>
+          <p className="my-4 text-lg leading-relaxed text-ink-soft">
+            Shift alerts need a fresh Fed estimate and an iOS background refresh.
+            They can arrive late or be missed.
+          </p>
+          <p className="my-4 text-lg leading-relaxed text-ink-soft">
+            For help with an alert or a chart, email{" "}
+            <a
+              href="mailto:levin.schwab@gmx.de"
+              className="text-hold underline underline-offset-4 hover:text-ink"
+            >
+              levin.schwab@gmx.de
+            </a>
+            . Include the meeting date and what you expected to see. Leave out
+            personal and financial details.
+          </p>
+        </section>
+
         <h2 className="mt-12 mb-4 font-serif text-2xl font-medium text-ink">
           Source code
         </h2>
@@ -73,7 +105,7 @@ export default function AboutPage() {
           RateRadar is developed openly at{" "}
           <a
             href="https://github.com/lawoflarge/rateradar"
-            className="text-cut hover:text-ink underline-offset-4 hover:underline"
+            className="text-hold underline underline-offset-4 hover:text-ink"
           >
             github.com/lawoflarge/rateradar
           </a>
