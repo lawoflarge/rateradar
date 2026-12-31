@@ -21,7 +21,7 @@ const SITE_URL = "https://rateradar-web.vercel.app";
  * with, so a visitor who already has RateRadar installed lands in the app
  * instead of bouncing off the store.
  */
-const SMART_BANNER = `app-id=${APP_STORE_ID}, app-argument=${SITE_URL}`;
+const SMART_BANNER = `app-id=${APP_STORE_ID}, affiliate-data=pt=128877661&ct=rateradar_banner&mt=8, app-argument=${SITE_URL}`;
 
 const inter = Inter({
   variable: "--font-inter",
